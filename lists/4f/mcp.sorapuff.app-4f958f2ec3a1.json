@@ -1,0 +1,1 @@
+{"source":"https://mcp.sorapuff.app/mcp","takenAt":"2026-11-29T13:55:07.069Z","methodVersion":"1.1.0","server":{"name":"sorapuff","version":"1.0.0"},"tools":[{"name":"get_flight_turbulence","kind":"read","fields":{"title":"4d2ad9ce7e752c7c","description":"1b842a7c38d7fd0c","inputSchema":"18040be7ee99ac48","outputSchema":"bc4ab2da88594ddf","annotations":"3b9f54d5537539a8"}}]}

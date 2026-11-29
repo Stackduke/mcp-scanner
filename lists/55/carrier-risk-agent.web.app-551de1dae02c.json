@@ -1,0 +1,1 @@
+{"source":"https://carrier-risk-agent.web.app/mcp","takenAt":"2026-11-29T13:54:53.309Z","methodVersion":"1.1.0","server":{"name":"us-freight-carrier-risk","version":"2026.11.2"},"tools":[{"name":"verify_us_freight_carrier","kind":"read","fields":{"title":"049566bec939161b","description":"6f0ad5ca5f0f091b","inputSchema":"89f1e252c9358187","annotations":"ac2c497580f5ea9c"}}]}

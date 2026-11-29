@@ -1,0 +1,1 @@
+{"source":"https://flowbar.dev/api/mcp","takenAt":"2026-11-29T13:54:57.937Z","methodVersion":"1.1.0","server":{"name":"flowbar","version":"1.1.0"},"tools":[{"name":"get_flowbar_guide","kind":"read","fields":{"title":"d4ac6fd6cbc31ec3","description":"e7636eab407dfd9e","inputSchema":"74ab85d39fca0c69","annotations":"519c7d83000f4c0a"}}]}

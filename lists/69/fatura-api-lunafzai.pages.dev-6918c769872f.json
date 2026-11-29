@@ -1,0 +1,1 @@
+{"source":"https://fatura-api-lunafzai.pages.dev/mcp","takenAt":"2026-11-29T13:54:57.360Z","methodVersion":"1.1.0","server":{"name":"invoice-extract-mcp","version":"1.0.0"},"tools":[{"name":"extract_invoice","kind":"read","fields":{"description":"1c3e68f4259fdf08","inputSchema":"3a27afad7ab82e1d"}}]}
