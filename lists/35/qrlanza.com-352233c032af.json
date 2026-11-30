@@ -1,0 +1,1 @@
+{"source":"https://qrlanza.com/api/mcp/free","takenAt":"2026-11-30T15:56:06.617Z","methodVersion":"1.1.0","server":{"name":"QRlanza Free QR","version":"1.0.0"},"tools":[{"name":"create_static_qr_code","kind":"read","fields":{"title":"88b89d9a0fdeb8af","description":"4a890bf3f96bf573","inputSchema":"0f8887353d35467f","annotations":"ae78503371695cf7"}}]}

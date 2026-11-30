@@ -1,0 +1,1 @@
+{"source":"https://next.moonbeam.network/api/acp/x402/seller/log-proof/mcp","takenAt":"2026-11-30T16:00:24.802Z","methodVersion":"1.1.0","server":{"name":"log-proof","version":"1.0.0"},"tools":[{"name":"house_log_proof","kind":"read","fields":{"title":"fcdd71e011619296","description":"5a94acf0a42e9821","inputSchema":"ee8bdbfd75573704","annotations":"dc58e55a8287733e"}}]}

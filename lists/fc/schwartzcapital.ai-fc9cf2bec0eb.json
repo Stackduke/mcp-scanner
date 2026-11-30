@@ -1,0 +1,1 @@
+{"source":"https://schwartzcapital.ai/api/mcp","takenAt":"2026-11-30T15:56:07.258Z","methodVersion":"1.1.0","server":{"name":"schwartzcapital-changes","version":"0.1.0"},"tools":[{"name":"changes_since_cutoff","kind":"read","fields":{"title":"f1ae826a0baca301","description":"b7ba3df066411aa8","inputSchema":"823614278db8957d","annotations":"ba5e189d0ec7bd0a"}}]}
