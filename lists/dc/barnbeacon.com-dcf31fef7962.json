@@ -1,0 +1,1 @@
+{"source":"https://barnbeacon.com/api/mcp","takenAt":"2026-12-01T23:07:06.589Z","methodVersion":"1.1.0","server":{"name":"barnbeacon-equine-tools","version":"1.0.0"},"tools":[{"name":"calculate_horse_hay_and_bedding_budget","kind":"read","fields":{"description":"af40c9f0ed20eaae","inputSchema":"e54b60459ca5b202","annotations":"6eebf2178c2eb06f"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://readflare.com/api/mcp","takenAt":"2026-12-01T23:07:38.444Z","methodVersion":"1.1.0","server":{"name":"readflare-tools","version":"1.0.0"},"tools":[{"name":"score_reading_fluency_wcpm","kind":"read","fields":{"description":"068589ec3658908b","inputSchema":"6c233ae9db2cdd17","annotations":"f75206c24dab4697"}}]}

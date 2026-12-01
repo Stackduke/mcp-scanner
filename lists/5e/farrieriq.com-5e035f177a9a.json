@@ -1,0 +1,1 @@
+{"source":"https://farrieriq.com/api/mcp","takenAt":"2026-12-01T23:07:15.108Z","methodVersion":"1.1.0","server":{"name":"farrieriq-tools","version":"1.0.0"},"tools":[{"name":"calculate_farrier_route_revenue","kind":"read","fields":{"description":"6d9b480b80f010a9","inputSchema":"a87dc8f4c297ef7f","annotations":"9ec8953a478aaf6b"}}]}

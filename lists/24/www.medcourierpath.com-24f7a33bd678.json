@@ -1,0 +1,1 @@
+{"source":"https://www.medcourierpath.com/api/mcp","takenAt":"2026-12-01T23:07:50.197Z","methodVersion":"1.1.0","server":{"name":"medcourierpath-route-tools","version":"1.0.0"},"tools":[{"name":"calculate_medical_courier_route_profit","kind":"read","fields":{"description":"ef1a56a9bf387cfc","inputSchema":"db9debc9ae52c712","annotations":"f475a571108f68e5"}}]}

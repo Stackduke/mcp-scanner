@@ -1,0 +1,1 @@
+{"source":"https://benefitscreen.com/api/mcp","takenAt":"2026-12-01T23:07:06.994Z","methodVersion":"1.1.0","server":{"name":"benefitscreen-tools","version":"1.0.0"},"tools":[{"name":"screen_fpl_and_program_tiers","kind":"read","fields":{"description":"f47c5d9dadeb369e","inputSchema":"0a00d04b7d3dd351","annotations":"a1f47eb77afc5976"}}]}

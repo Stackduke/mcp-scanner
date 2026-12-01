@@ -1,0 +1,1 @@
+{"source":"https://next.moonbeam.network/api/acp/x402/seller/ax1-vc/mcp","takenAt":"2026-12-01T23:10:31.640Z","methodVersion":"1.1.0","server":{"name":"ax1-vc","version":"1.0.0"},"tools":[{"name":"ax1_vc_q_verdict_resource","kind":"read","fields":{"title":"e052fa683e6b9088","description":"9e1c659fa1088c1b","inputSchema":"aa4dbc2d4cd879d4","annotations":"dc58e55a8287733e"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://meltdownguide.com/api/mcp","takenAt":"2026-12-01T23:07:31.950Z","methodVersion":"1.1.0","server":{"name":"meltdownguide-tools","version":"1.0.0"},"tools":[{"name":"build_sensory_calm_down_plan","kind":"read","fields":{"description":"95ff1d5f0400a008","inputSchema":"47ed1ef33b2d0570","annotations":"e510573758f120d5"}}]}

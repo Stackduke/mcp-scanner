@@ -1,0 +1,1 @@
+{"source":"https://www.boosterledger.com/api/mcp","takenAt":"2026-12-01T23:07:48.773Z","methodVersion":"1.1.0","server":{"name":"boosterledger-tools","version":"1.0.0"},"tools":[{"name":"calculate_booster_fundraiser_net","kind":"read","fields":{"description":"e4820d04e980a90f","inputSchema":"5917bf8dca1d4e8d","annotations":"9500e9f0fbbfad13"}}]}

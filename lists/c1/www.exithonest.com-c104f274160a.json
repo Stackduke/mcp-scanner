@@ -1,0 +1,1 @@
+{"source":"https://www.exithonest.com/api/mcp","takenAt":"2026-12-01T23:07:49.482Z","methodVersion":"1.1.0","server":{"name":"exithonest-valuation-tools","version":"1.0.0"},"tools":[{"name":"calculate_smb_sde_valuation_and_dscr","kind":"read","fields":{"description":"a85b08cf8656a449","inputSchema":"66f28de22c3bceb7","annotations":"3ee7c883f9ea08e7"}}]}

@@ -1,1 +1,1 @@
-{"source":"https://store.agentexchange.work/pretrade/mcp?tools=dex_token_data","takenAt":"2026-11-30T16:01:34.011Z","methodVersion":"1.1.0","server":{"name":"pretrade-token-safety","version":"1.0.0"},"tools":[{"name":"dex_token_data","kind":"read","fields":{"description":"ad8333ebbd722537","inputSchema":"f915516870c6009b","annotations":"ac2c497580f5ea9c"}}]}
+{"source":"https://store.agentexchange.work/pretrade/mcp?tools=dex_token_data","takenAt":"2026-12-01T23:11:13.774Z","methodVersion":"1.1.0","server":{"name":"pretrade-token-safety","version":"1.0.0"},"tools":[]}

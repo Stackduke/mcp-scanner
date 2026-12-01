@@ -1,0 +1,1 @@
+{"source":"https://vitiscribe.com/api/mcp/","takenAt":"2026-12-01T23:07:47.396Z","methodVersion":"1.1.0","server":{"name":"vitiscribe-tools","version":"1.0.0"},"tools":[{"name":"calculate_clinical_scribe_roi","kind":"read","fields":{"description":"a2e9f044f143c39b","inputSchema":"50fb83e16fd68908","annotations":"2bc9a0219599377f"}}]}

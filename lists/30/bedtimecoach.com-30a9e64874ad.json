@@ -1,0 +1,1 @@
+{"source":"https://bedtimecoach.com/api/mcp","takenAt":"2026-12-01T23:07:06.871Z","methodVersion":"1.1.0","server":{"name":"bedtimecoach-sleep-tools","version":"1.0.0"},"tools":[{"name":"plan_baby_wake_windows_and_bedtime","kind":"read","fields":{"description":"f66d5ba84af020ff","inputSchema":"e034b0dc4c65151e","annotations":"337ab157effbf88c"}}]}

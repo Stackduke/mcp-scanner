@@ -1,0 +1,1 @@
+{"source":"https://handlevo.com/api/quotes/mcp/claude","takenAt":"2026-12-01T23:07:18.216Z","methodVersion":"1.1.0","server":{"name":"handlevo-quotes","version":"0.3.1"},"tools":[{"name":"estimate_home_service","kind":"read","fields":{"title":"c09f0342dffdb6cf","description":"5a5b3e22e1d8c56f","inputSchema":"545405e14fdc41bf","annotations":"ae78503371695cf7"}}]}

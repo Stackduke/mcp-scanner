@@ -1,0 +1,1 @@
+{"source":"https://pubmed.mcpgrid.io/","takenAt":"2026-12-01T23:07:38.052Z","methodVersion":"1.1.0","server":{"name":"MCPGrid PubMed","version":"0.6.0"},"tools":[{"name":"search_articles","kind":"read","fields":{"title":"3177b7d952410e2a","description":"f404f1ac1eca4ca2","inputSchema":"459ba55a06dab412","annotations":"139076388a98d13d"}}]}

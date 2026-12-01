@@ -1,0 +1,1 @@
+{"source":"https://mcp.ainventor.dev/mcp","takenAt":"2026-12-01T23:07:24.558Z","methodVersion":"1.1.0","server":{"name":"dev.ainventor/cvss","version":"1.0.0"},"tools":[{"name":"cvss31_score","kind":"read","fields":{"title":"f081e3daabb4e50b","description":"82cb6f381508b10f","inputSchema":"8776638cd398efea","annotations":"461c740b05709ab0"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://leadcompliant.com/api/mcp","takenAt":"2026-12-01T23:07:22.363Z","methodVersion":"1.1.0","server":{"name":"leadcompliant-tools","version":"1.0.0"},"tools":[{"name":"check_epa_rrp_compliance_requirements","kind":"read","fields":{"description":"141c675fb0fefe9f","inputSchema":"0b67745af546c6f9","annotations":"c2909d074450da86"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://openalex.mcpgrid.io/","takenAt":"2026-12-01T23:07:34.731Z","methodVersion":"1.1.0","server":{"name":"MCPGrid OpenAlex","version":"0.6.0"},"tools":[{"name":"search_works","kind":"read","fields":{"title":"dc1055bade5c253b","description":"78bab80653bedff3","inputSchema":"459ba55a06dab412","annotations":"139076388a98d13d"}}]}

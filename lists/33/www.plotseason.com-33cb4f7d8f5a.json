@@ -1,0 +1,1 @@
+{"source":"https://www.plotseason.com/api/mcp","takenAt":"2026-12-01T23:07:50.564Z","methodVersion":"1.1.0","server":{"name":"plotseason-tools","version":"1.0.0"},"tools":[{"name":"calculate_food_plot_seed_and_lime","kind":"read","fields":{"description":"5d1eecbb812194ae","inputSchema":"718e8a16f6a26635","annotations":"6f0b09c13e91505c"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://www.woodlotledger.com/api/mcp","takenAt":"2026-12-01T23:07:52.345Z","methodVersion":"1.1.0","server":{"name":"woodlotledger-tools","version":"1.0.0"},"tools":[{"name":"calculate_doyle_log_board_feet_and_value","kind":"read","fields":{"description":"4bdb87da0e039cf2","inputSchema":"750cb2e070cf1d24","annotations":"2c63f1730218164d"}}]}

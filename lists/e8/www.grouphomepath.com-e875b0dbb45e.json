@@ -1,0 +1,1 @@
+{"source":"https://www.grouphomepath.com/api/mcp","takenAt":"2026-12-01T23:07:49.555Z","methodVersion":"1.1.0","server":{"name":"grouphomepath-care-tools","version":"1.0.0"},"tools":[{"name":"calculate_group_home_unit_economics","kind":"read","fields":{"description":"10b2aa014b3770bf","inputSchema":"10b4c53221acaa40","annotations":"05e84a290843082a"}}]}

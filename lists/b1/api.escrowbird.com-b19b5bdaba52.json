@@ -1,0 +1,1 @@
+{"source":"https://api.escrowbird.com/mcp","takenAt":"2026-12-01T23:06:59.905Z","methodVersion":"1.1.0","server":{"name":"escrowbird-california-deadlines","version":"0.1.0"},"tools":[{"name":"california_escrow_deadlines","kind":"read","fields":{"title":"1046c6cbe9536f66","description":"c4150a4be8a4a7ad","inputSchema":"4e39e2b0487df465","annotations":"e5344c6af2d3af56"}}]}

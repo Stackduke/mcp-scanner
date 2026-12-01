@@ -1,0 +1,1 @@
+{"source":"https://www.defensiblehome.com/api/mcp","takenAt":"2026-12-01T23:07:49.236Z","methodVersion":"1.1.0","server":{"name":"defensiblehome-tools","version":"1.0.0"},"tools":[{"name":"calculate_wildfire_defensible_space_plan","kind":"read","fields":{"description":"bffff549111e14a0","inputSchema":"680b722da59a442f","annotations":"b3719ca1f34c57b8"}}]}

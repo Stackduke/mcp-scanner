@@ -1,0 +1,1 @@
+{"source":"https://childcarecomp.com/api/mcp","takenAt":"2026-12-01T23:07:10.213Z","methodVersion":"1.1.0","server":{"name":"childcarecomp-tools","version":"1.0.0"},"tools":[{"name":"calculate_daycare_classroom_economics","kind":"read","fields":{"description":"d5e13f1541c47405","inputSchema":"995af0d322c2dc02","annotations":"5799cc66f93a8bbf"}}]}

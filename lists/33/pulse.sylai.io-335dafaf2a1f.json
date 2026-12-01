@@ -1,1 +1,1 @@
-{"source":"https://pulse.sylai.io/mcp","takenAt":"2026-10-29T11:15:04.804Z","server":{"name":"Syl Pulse","version":"1.27.2"},"tools":[{"name":"pulse_analyze","kind":"read","fields":{"description":"b0a0686b81b79a2a","inputSchema":"e5f41f73b6766280"}}]}
+{"source":"https://pulse.sylai.io/mcp","takenAt":"2026-12-01T22:55:31.267Z","methodVersion":"1.1.0","server":{"name":"Syl Pulse","version":"1.27.2"},"tools":[{"name":"pulse_analyze","kind":"read","fields":{"description":"b0a0686b81b79a2a","inputSchema":"a92ba6e039c989b6"}}]}

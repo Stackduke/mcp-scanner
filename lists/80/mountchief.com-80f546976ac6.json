@@ -1,0 +1,1 @@
+{"source":"https://mountchief.com/api/mcp","takenAt":"2026-12-01T23:07:32.641Z","methodVersion":"1.1.0","server":{"name":"mountchief-taxidermy-tools","version":"1.0.0"},"tools":[{"name":"calculate_taxidermy_mount_quote","kind":"read","fields":{"description":"150e65eef6bc584a","inputSchema":"4df694d7b38470b5","annotations":"0634959bb09ecfb2"}}]}

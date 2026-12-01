@@ -1,0 +1,1 @@
+{"source":"https://weather.mcpgrid.io/","takenAt":"2026-12-01T23:07:47.917Z","methodVersion":"1.1.0","server":{"name":"MCPGrid Weather","version":"0.6.0"},"tools":[{"name":"forecast","kind":"read","fields":{"title":"2a1bf6d8c9b9d14d","description":"5d271ac6045de342","inputSchema":"0c3d5c0cf251af9e","annotations":"139076388a98d13d"}}]}

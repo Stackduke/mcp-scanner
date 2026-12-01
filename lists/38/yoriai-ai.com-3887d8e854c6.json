@@ -1,0 +1,1 @@
+{"source":"https://yoriai-ai.com/mcp","takenAt":"2026-12-01T23:07:53.101Z","methodVersion":"1.1.0","server":{"name":"yoriai","version":"0.9.0"},"tools":[{"name":"measure_effective_voters","kind":"unclear","fields":{"description":"d9d09bf9561c6452","inputSchema":"8bc82b0c6e50126e"}}]}

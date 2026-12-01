@@ -1,0 +1,1 @@
+{"source":"https://www.liquorready.com/api/mcp","takenAt":"2026-12-01T23:07:50.040Z","methodVersion":"1.1.0","server":{"name":"liquorready-tools","version":"1.0.0"},"tools":[{"name":"calculate_cocktail_pour_cost_and_price","kind":"read","fields":{"description":"d28f6b505c0eb2c5","inputSchema":"89f088762c7b1b2f","annotations":"c507d4ebdee78486"}}]}
