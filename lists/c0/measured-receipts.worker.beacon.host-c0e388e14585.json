@@ -1,0 +1,1 @@
+{"source":"https://measured-receipts.worker.beacon.host/mcp","takenAt":"2026-12-03T04:20:30.180Z","methodVersion":"1.1.0","server":{"name":"measured-receipts","version":"1.0.0"},"tools":[{"name":"prepare_base_usdc_receipt_report","kind":"read","fields":{"description":"e0c5911e49cf95e0","inputSchema":"ec846d5d46a8afee","annotations":"2bb53cc37d73cb5f"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://agentnative.dennery.ai/mcp/courts","takenAt":"2026-12-03T04:25:34.746Z","methodVersion":"1.1.0","server":{"name":"agentnative-data-exchange","version":"0.6.1"},"tools":[{"name":"query_court_cases","kind":"read","fields":{"title":"4df6b0c3d1b30340","description":"f2345b5dbcc90176","inputSchema":"ddb21a8b3799da3d","annotations":"ae78503371695cf7"}}]}

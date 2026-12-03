@@ -1,0 +1,1 @@
+{"source":"https://grocerystats.com/mcp","takenAt":"2026-12-03T04:20:22.587Z","methodVersion":"1.1.0","server":{"name":"grocerystats","version":"1.0.0"},"tools":[{"name":"get_sample_prices","kind":"read","fields":{"description":"4794679592342037","inputSchema":"99334726611ccf58","annotations":"8803fb4b4971327e"}}]}

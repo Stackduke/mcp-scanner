@@ -1,0 +1,1 @@
+{"source":"https://bidguard-pro-api.a3152557994.workers.dev/mcp","takenAt":"2026-12-03T04:20:12.478Z","methodVersion":"1.1.0","server":{"name":"bidguard-pro-api","version":"2.0.0"},"tools":[{"name":"audit_bid_document","kind":"read","fields":{"description":"960e543bedeb12fc","inputSchema":"ea18c011cd681eba","annotations":"139076388a98d13d"}}]}

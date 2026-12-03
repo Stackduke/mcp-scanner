@@ -1,0 +1,1 @@
+{"source":"https://mcp.swatchdog.dev/mcp","takenAt":"2026-12-03T04:20:29.868Z","methodVersion":"1.1.0","server":{"name":"swatchdog-connector","version":"1.27.2"},"tools":[{"name":"check_design_drift","kind":"read","fields":{"description":"70193f6d11471d88","inputSchema":"65811996db7a6f99","outputSchema":"5337960689335651","annotations":"56c28f211996e7d3"}}]}
