@@ -53,6 +53,8 @@ export interface SetEntry {
   reason: string;
   /** Set when the label is arguable: what makes it so. */
   doubt?: string;
+  /** Among the most arguable labels, its rank as the reader gave it before scoring: 1 is the most doubtful. */
+  doubtRank?: number;
 }
 
 /** The labels a tool is compared on: its risky ones, or else write, or else read, or else unclear. */
@@ -284,6 +286,7 @@ export function readSet(text: string): SetEntry[] {
     if (typeof entry.tool?.name !== "string") throw new Error(`line ${index + 1}: no tool name`);
     if (!Array.isArray(entry.expected) || !entry.expected.length || !entry.expected.every((label) => labels.includes(label))) throw new Error(`line ${index + 1} (${entry.id}): expected must be a list of ${labels.join(", ")}`);
     if (typeof entry.reason !== "string" || !entry.reason.trim()) throw new Error(`line ${index + 1} (${entry.id}): no reason given`);
+    if (entry.doubtRank !== undefined && !(Number.isInteger(entry.doubtRank) && entry.doubtRank > 0)) throw new Error(`line ${index + 1} (${entry.id}): doubtRank must be a whole number from 1`);
     return entry;
   });
 }

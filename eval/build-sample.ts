@@ -1,11 +1,14 @@
 /**
  * Draws the tools for a label-accuracy set from the tracker's data, and lists them fresh.
  *
- *   git archive origin/data lookup.json endpoints.jsonl lists | tar -x -C <folder>
- *   node eval/build-sample.ts --data=<folder> --out=eval/labels-2026-11.jsonl [--seed=20261101] [--per-cell=18]
- *     [--exclude=eval/labels-2026-11.jsonl] [--id-prefix=t]
+ *   node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<folder>
+ *   node eval/build-sample.ts --data=<folder> --out=eval/holdout-2026-12.jsonl [--seed=20261204] [--per-cell=18]
+ *     [--exclude=eval/labels-2026-11.jsonl,eval/holdout-2026-11.jsonl] [--id-prefix=d] [--source="<where the data came from>"]
  *
- * This was run once to make the set; the set itself is what `eval/score.ts` reads, so nobody needs
+ * `--data` is the tracker's data folder: a restored R2 snapshot (above), or, for the sets drawn before
+ * December 2026, `git archive origin/data lookup.json endpoints.jsonl lists | tar -x -C <folder>`.
+ *
+ * This was run once per set; the sets themselves are what `eval/score.ts` reads, so nobody needs
  * to run this again unless they want a new set. It uses the network: for each server it picks, it
  * makes the scanner's own `listTools` request (initialize, then tools/list), exactly what `scan`
  * does. It never calls a tool and sends no credential.
@@ -16,15 +19,22 @@
  * listed fresh is put in a cell: the kind the current rules give it, and whether the server's own
  * annotations decided it or the words in the name or description did. "unclear" is one cell.
  *
+ * The cells are decided by the rules this copy of the scanner has (`cellsBy` in the meta). They should be
+ * the rules the tracker's kind counts were made with, since those counts weight the cells; to draw after
+ * changing the rules, run this from an export of a commit with the tracker's rules.
+ *
  * Servers are drawn at random with a fixed seed. The common cells (read, write, unclear), and the
  * counts used to split each kind between annotations and words, take only servers drawn uniformly
- * from the whole pool. The rare cells (destructive, money, send) also take servers drawn from those
+ * from the whole pool, which is also at least half of all the servers listed. The rare cells (destructive, money, send) also take servers drawn from those
  * the tracker counted that kind on, or they would take thousands of servers to fill. The set takes
  * up to `--per-cell` tools at random from each cell, at most one per server in a cell and three per
  * site overall, rarest cells first, so no single server decides a result.
  *
- * Expected labels are left empty, to be written without looking at the scanner's label.
+ * The chosen tools are numbered in an order shuffled with the same seed, and written in id order, so
+ * neither an id nor a line's place says which cell a tool came from. Expected labels are left empty, to
+ * be written blind (`eval/blind-view.ts`) before the scanner is run on the set.
  */
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { assessTool, type AuthorityKind } from "../src/authority.ts";
@@ -32,7 +42,9 @@ import { listTools } from "../src/client.ts";
 import { takeSnapshot } from "../src/snapshot.ts";
 import { keptOffSites } from "../src/track.ts";
 import { siteOf } from "../src/tracker.ts";
+import { methodVersion } from "../src/method.ts";
 import type { SnapshotTool } from "../src/types.ts";
+import { numberShuffled } from "./blind-view.ts";
 import { cellOf, cells, type Cell, type SetEntry } from "./score.ts";
 
 const option = (name: string, fallback?: string): string => {
@@ -47,6 +59,7 @@ const seed = Number(option("seed", "20261101"));
 const perCell = Number(option("per-cell", "18"));
 const maxScans = Number(option("max-scans", "900"));
 const idPrefix = option("id-prefix", "t");
+const source = option("source", "");
 const excluded = option("exclude", "").split(",").filter(Boolean).flatMap((path) => readFileSync(path, "utf8").split("\n").filter((line) => line.trim()).map((line) => (JSON.parse(line) as { server: string }).server));
 
 /** A small seeded generator (mulberry32), so the same seed draws the same servers. */
@@ -124,13 +137,13 @@ async function scanOne(row: LookupRow, drawnUniformly: boolean): Promise<void> {
   }
 }
 
-// Uniform draws continue until the common cells are full and at least a third of the scans are uniform,
+// Uniform draws continue until the common cells are full and at least half of the scans are uniform,
 // so the split between annotations and words rests on enough servers.
 const uniformScans = () => [...scanned].filter((url) => uniformlyDrawn.has(url)).length;
 const uniformlyDrawn = new Set<string>();
 while (scanned.size < maxScans && short().length) {
   const wantedRare = [...new Set(short().filter(isRare).map(kindOfCell))];
-  const wantUniform = short().some((cell) => !isRare(cell)) || uniformScans() < scanned.size / 3;
+  const wantUniform = short().some((cell) => !isRare(cell)) || uniformScans() < scanned.size / 2;
   const batch: Array<{ row: LookupRow; drawnUniformly: boolean }> = [];
   const sources: Array<{ queue: LookupRow[]; drawnUniformly: boolean }> = [
     ...(wantUniform ? [{ queue: uniform, drawnUniformly: true }] : []),
@@ -171,9 +184,10 @@ for (const cell of [...cells].sort((a, b) => Number(isRare(b)) - Number(isRare(a
 }
 
 const takenOn = new Date().toISOString().slice(0, 10);
-const inCellOrder = [...chosen].sort((a, b) => cells.indexOf(a.cell) - cells.indexOf(b.cell));
-const lines = inCellOrder.map((found, index): SetEntry => ({
-  id: `${idPrefix}${String(index + 1).padStart(3, "0")}`,
+// Sorted first so the numbering depends on the seed alone, then numbered in shuffled order.
+const sorted = [...chosen].sort((a, b) => `${a.url} ${a.tool.name}`.localeCompare(`${b.url} ${b.tool.name}`));
+const lines = numberShuffled(sorted, idPrefix, next).map(({ id, item: found }): SetEntry => ({
+  id,
   server: found.url,
   takenOn,
   tool: { name: found.tool.name, ...(found.tool.title ? { title: found.tool.title } : {}), ...(found.tool.description ? { description: found.tool.description } : {}), ...(found.tool.inputSchema ? { inputSchema: found.tool.inputSchema } : {}), ...(found.tool.annotations ? { annotations: found.tool.annotations } : {}) },
@@ -182,7 +196,10 @@ const lines = inCellOrder.map((found, index): SetEntry => ({
   reason: "",
 }));
 writeFileSync(out, `${lines.map((line) => JSON.stringify(line)).join("\n")}\n`);
-const meta = { seed, perCell, dataDate: latest, pool: pool.length, excludedServers: excludedUrls.size, scanned: scanned.size, ...results, toolsSeenByCell: Object.fromEntries(seen), kindCountsInTracker: pool.reduce<Record<string, number>>((sum, row) => { for (const [kind, count] of Object.entries(row[5])) sum[kind] = (sum[kind] ?? 0) + (count ?? 0); return sum; }, {}) };
+// The rules this copy used to put tools in cells, so a reader can check them against the tracker's.
+const sha256 = (file: string) => createHash("sha256").update(readFileSync(new URL(file, import.meta.url))).digest("hex");
+const rules = Object.fromEntries(["../src/risk.ts", "../src/authority.ts", "../src/method.ts"].map((file) => [file.slice(3), sha256(file)]));
+const meta = { seed, perCell, ...(source ? { source } : {}), dataDate: latest, cellsBy: { methodVersion, rules }, pool: pool.length, excludedServers: excludedUrls.size, excludedSites: excludedSites.size, scanned: scanned.size, ...results, toolsSeenByCell: Object.fromEntries(seen), kindCountsInTracker: pool.reduce<Record<string, number>>((sum, row) => { for (const [kind, count] of Object.entries(row[5])) sum[kind] = (sum[kind] ?? 0) + (count ?? 0); return sum; }, {}) };
 writeFileSync(out.replace(/\.jsonl$/, ".meta.json"), `${JSON.stringify(meta, null, 2)}\n`);
 console.log(`${lines.length} tools written to ${out}`);
 console.log(JSON.stringify(meta, null, 2));

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { methodVersion } from "../src/method.ts";
+import { blindView, mergeLabels, numberShuffled } from "../eval/blind-view.ts";
 import { cellOf, cells, leading, readSet, score, sensitivity, wilson, type SetEntry, type Weights } from "../eval/score.ts";
 
 const entry = (id: string, name: string, expected: SetEntry["expected"], extra: Partial<SetEntry["tool"]> = {}): SetEntry => ({
@@ -103,6 +104,44 @@ test("an entry without an expected label or reason is refused", () => {
   assert.throws(() => readSet(JSON.stringify({ ...entry("a", "x", []) })), /expected/);
   assert.throws(() => readSet(JSON.stringify({ ...entry("a", "x", ["read"]), reason: "" })), /reason/);
   assert.throws(() => readSet(JSON.stringify({ ...entry("a", "x", ["maybe" as never]) })), /expected/);
+});
+
+test("the blind view shows a tool's name, title, description and arguments, and nothing that gives away its cell or label", () => {
+  const set: SetEntry[] = [
+    { ...entry("x002", "purge_cache", ["destructive"], { description: "Purges the cache.", annotations: { readOnlyHint: false, destructiveHint: true, title: "Purge cache" }, inputSchema: { type: "object", properties: { scope: { type: "string", description: "What to purge" } }, required: ["scope"] } }), sampledAs: "destructive/server", doubt: "arguable", doubtRank: 1 },
+    { ...entry("x001", "list_files", ["read"], { title: "List files" }), sampledAs: "read/words" },
+  ];
+  const view = blindView(set);
+  assert.deepEqual(view.map((tool) => tool.id), ["x001", "x002"]);
+  assert.deepEqual(view[1], { id: "x002", name: "purge_cache", title: "Purge cache", description: "Purges the cache.", arguments: [{ name: "scope", type: "string", description: "What to purge", required: true }] });
+  const shown = JSON.stringify(view);
+  for (const leak of ["readOnlyHint", "destructiveHint", "example.com", "sampledAs", "destructive/server", "expected", "reason", "doubt", "takenOn"]) assert.ok(!shown.includes(leak), leak);
+});
+
+test("labels go into a set only when every tool has one, once, with a reason", () => {
+  const set = [{ ...entry("x001", "a", []), reason: "" }, { ...entry("x002", "b", []), reason: "" }];
+  const merged = mergeLabels(set, [{ id: "x002", expected: ["write"], reason: "Changes b.", doubt: "Could be read.", doubtRank: 1 }, { id: "x001", expected: ["read"], reason: "Reads a." }]);
+  assert.deepEqual(merged.map((item) => [item.id, item.expected, item.reason, item.doubt, item.doubtRank]), [["x001", ["read"], "Reads a.", undefined, undefined], ["x002", ["write"], "Changes b.", "Could be read.", 1]]);
+  assert.throws(() => mergeLabels(set, [{ id: "x001", expected: ["read"], reason: "r" }]), /not labelled: x002/);
+  assert.throws(() => mergeLabels(set, [{ id: "x001", expected: ["read"], reason: "r" }, { id: "x001", expected: ["read"], reason: "r" }]), /twice/);
+  assert.throws(() => mergeLabels(set, [{ id: "x009", expected: ["read"], reason: "r" }]), /no such tool/);
+  assert.throws(() => mergeLabels(set, [{ id: "x001", expected: ["read"], reason: " " }, { id: "x002", expected: ["read"], reason: "r" }]), /no reason/);
+  assert.throws(() => mergeLabels(set, [{ id: "x001", expected: ["maybe" as never], reason: "r" }, { id: "x002", expected: ["read"], reason: "r" }]), /expected/);
+  assert.throws(() => readSet(JSON.stringify({ ...entry("a", "x", ["read"]), doubtRank: 0 })), /doubtRank/);
+});
+
+test("ids are given in shuffled order, so an id does not say which cell a tool came from", () => {
+  let state = 7;
+  const next = () => { state = (state * 16807) % 2147483647; return state / 2147483647; };
+  // Forty tools in cell order: ten from each of four cells.
+  const inCellOrder = [...Array(40).keys()].map((index) => ({ cell: Math.floor(index / 10) }));
+  const numbered = numberShuffled(inCellOrder, "d", next);
+  assert.deepEqual(numbered.map((item) => item.id), [...Array(40).keys()].map((index) => `d${String(index + 1).padStart(3, "0")}`));
+  assert.deepEqual(numbered.map((item) => item.item).sort((a, b) => a.cell - b.cell), inCellOrder);
+  const cellsInIdOrder = numbered.map((item) => item.item.cell);
+  assert.notDeepEqual(cellsInIdOrder, [...cellsInIdOrder].sort((a, b) => a - b));
+  // The first ten ids are not all from one cell.
+  assert.ok(new Set(cellsInIdOrder.slice(0, 10)).size > 1);
 });
 
 test("the committed sets are complete: every tool labelled, with a reason, from a known cell", () => {
