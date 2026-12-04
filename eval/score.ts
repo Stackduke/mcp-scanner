@@ -1,7 +1,7 @@
 /**
  * How often the scanner's labels agree with a reader's, over a labelled set of tools.
  *
- *   node eval/score.ts [eval/holdout-2026-11.jsonl] [--unweighted]
+ *   node eval/score.ts [eval/holdout-2026-12.jsonl] [--unweighted]
  *
  * The output names the method version of the rules it ran (`methodVersion`, src/method.ts), so a
  * figure can be tied to the rules that gave it.
@@ -53,6 +53,8 @@ export interface SetEntry {
   reason: string;
   /** Set when the label is arguable: what makes it so. */
   doubt?: string;
+  /** Among the most arguable labels, its rank as the reader gave it before scoring: 1 is the most doubtful. */
+  doubtRank?: number;
 }
 
 /** The labels a tool is compared on: its risky ones, or else write, or else read, or else unclear. */
@@ -284,6 +286,7 @@ export function readSet(text: string): SetEntry[] {
     if (typeof entry.tool?.name !== "string") throw new Error(`line ${index + 1}: no tool name`);
     if (!Array.isArray(entry.expected) || !entry.expected.length || !entry.expected.every((label) => labels.includes(label))) throw new Error(`line ${index + 1} (${entry.id}): expected must be a list of ${labels.join(", ")}`);
     if (typeof entry.reason !== "string" || !entry.reason.trim()) throw new Error(`line ${index + 1} (${entry.id}): no reason given`);
+    if (entry.doubtRank !== undefined && !(Number.isInteger(entry.doubtRank) && entry.doubtRank > 0)) throw new Error(`line ${index + 1} (${entry.id}): doubtRank must be a whole number from 1`);
     return entry;
   });
 }
@@ -326,7 +329,7 @@ export function describe(result: Score, check?: ReturnType<typeof sensitivity>):
 }
 
 if (import.meta.main) {
-  const path = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? new URL("holdout-2026-11.jsonl", import.meta.url).pathname;
+  const path = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? new URL("holdout-2026-12.jsonl", import.meta.url).pathname;
   const entries = readSet(readFileSync(path, "utf8"));
   // Without its weights the set describes only itself, so that is asked for, never fallen back to.
   const weights = process.argv.includes("--unweighted") ? undefined : JSON.parse(readFileSync(path.replace(/\.jsonl$/, ".meta.json"), "utf8")) as Weights;
