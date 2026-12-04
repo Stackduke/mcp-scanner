@@ -86,3 +86,37 @@ In one pass per set by one reader, from the tool's name, title, description and 
 Where a label was arguable, `doubt` says why. The expected label is the reader's view of the definition, not the server's.
 
 A tool can carry more than one of destructive, money and send. Both sides are compared on what the tracker leads with: the risky labels if any, otherwise write, otherwise read.
+
+## Next attempt at the risky-label rules
+
+For whoever tries again to cut the false alarms on destructive, money and send. A first attempt, methodVersion 1.2.0, was measured and dropped on 4 December 2026. Its code is on the unmerged backup branch `NeedSomeFoodMr/runner-20261204-0519-scanner-false-alarms-on-risky-labels`, at commits `8d8b866` and `f0beaa1`, for reference only.
+
+**What 1.2.0 tried.** Against a server's read-only mark, a name's acting word counted only as the name's verb: not after a reading verb, not before a last word such as "status" or "stats", and not as a later plural or "-ing" form. An act said of another party ("the runtime will drop"), only prepared ("Prepare removing"), or named as another tool after "call" or "use" or in an arrow chain was set aside. Anywhere, a web address read as a name, and phrases such as "send counts" read as things. "Transfer" of something that is not money was not money. A server's `destructiveHint: true` with nothing else speaking gave way to a making verb such as "generate" or "render".
+
+**Result.** It was tuned on both November sets: on the November held-out set it went from 79% to 81% overall, and destructive, money and send precision from 43%, 32% and 47% to 74%, 41% and 71%. On the December set, drawn after it was frozen, it did no better:
+
+| | 1.1.0 | 1.2.0 |
+| --- | --- | --- |
+| Overall | 81% | 78% |
+| Destructive precision | 46% | 46% |
+| Money precision | 2% | 3% |
+| Send precision | 43% | 17% |
+| Tools that change something, labelled read | 0 | 0 |
+
+Recall did not move. Send fell because of one heavily weighted read-only tool, `draft_project_request`, which says it only prepares an email for the user to send: reading a web address as a name removed the full stop that had ended the sentence before it, so "send" counted. These figures are from commit `53d2a0b` on the backup branch.
+
+**Known gaps a second review found in 1.2.0.** Each let a risky tool under `readOnlyHint: true` be labelled read:
+
+- A money word followed by any write verb was read as a thing, so `finance.refund.create`, `stripe_charge_create` and `wallet_transfer_execute` became read.
+- Any `snake_case` name after "call" or "use" was set aside as another tool, so "This tool will call delete_account." lost its destroying verb.
+- A third-person verb in the middle of a name (`bot_sends_message`, `account_pays_invoice`) was read as a plural thing.
+- Lesser: "code" counted as a word for a secret, and the closed list of "other parties" was wider than the evidence for it.
+
+1.1.0 labels all of those examples as acting except `account_pays_invoice`, which it already labels read.
+
+**What to do differently:**
+
+- Freeze the rules, then draw and blind-label a fresh set before quoting a figure. The gains on the sets that were tuned on did not carry over.
+- The December set's disagreements were read in detail during that attempt. A rule change tuned with them in view makes it partly a tuning set, so draw another set for the figures to quote.
+- Settle the money definition (checkout links, unsigned transactions) before tuning the money rules. Most money "false alarms" on the December set are that mismatch, not a misreading.
+- Add a test for each known gap above first, so a new attempt cannot label those tools read.
