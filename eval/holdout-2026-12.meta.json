@@ -1,0 +1,53 @@
+{
+  "seed": 20261204,
+  "perCell": 18,
+  "source": "R2 snapshot 2026-12-03T035413Z from https://data.stackduke.com (node src/radar-cli.ts restore)",
+  "sourceCheck": "Every file and list restored matched its sha256 in the scan record; the folder as a whole did not match the manifest digest, which restore expects once after the switch to R2 and whenever a list on a kept-off site is skipped.",
+  "dataDate": "2026-12-03",
+  "cellsBy": {
+    "methodVersion": "1.1.0",
+    "rules": {
+      "src/risk.ts": "5b4b4631e646e61bff03402a7d0ce424d4391c1685b891101c6a07ba45599233",
+      "src/authority.ts": "633861c2cb3bdaf69db000f7827febb0c5c9a53dfdfa53c5a08085e60f499a98",
+      "src/method.ts": "983a5f1128c15f2e104389d91c418c04cf44fa92da0e19d5bc96a90c2a7c2614"
+    }
+  },
+  "rulesFrozenAt": {
+    "commit": "8d8b8663765fdcf2c28502e9ae99d704ff1652dd",
+    "methodVersion": "1.2.0",
+    "rules": {
+      "src/risk.ts": "c58d08d7e37c1bb8f9261058d896fa8bb4fb3349741b748469728fccce9d4b33",
+      "src/authority.ts": "3c33a7fc73a74abc091ba60ae7cd3900cb5ad9f2550c17551990b1532fae8ba3",
+      "src/method.ts": "a2ccc09ffff362565143e53fe482eb4023c90f969062ce35a5b5abace4bc7883"
+    },
+    "note": "The rules scored on this set were fixed in this commit before the set was drawn."
+  },
+  "pool": 22413,
+  "excludedServers": 306,
+  "excludedSites": 299,
+  "scanned": 900,
+  "listed": 884,
+  "failed": 16,
+  "listedUniformly": 442,
+  "toolsSeenByCell": {
+    "read/server": 3897,
+    "read/words": 392,
+    "write/server": 961,
+    "write/words": 192,
+    "destructive/server": 241,
+    "destructive/words": 31,
+    "money/server": 76,
+    "money/words": 21,
+    "send/server": 96,
+    "send/words": 23,
+    "unclear": 307
+  },
+  "kindCountsInTracker": {
+    "send": 6031,
+    "write": 52943,
+    "read": 193962,
+    "unclear": 21030,
+    "money": 9155,
+    "destructive": 9941
+  }
+}
