@@ -149,10 +149,13 @@ while (scanned.size < maxScans && short().length) {
     ...(wantUniform ? [{ queue: uniform, drawnUniformly: true }] : []),
     ...wantedRare.map((kind) => ({ queue: queues.get(kind) ?? [], drawnUniformly: false })),
   ];
-  const each = Math.ceil(12 / Math.max(1, sources.length));
+  // Uniform draws take half of each batch of twelve while they are wanted, so they stay at least half of all
+  // servers listed even when the rare cells take the whole run to fill; the rare queues share the rest.
+  const rareSources = sources.filter((source) => !source.drawnUniformly).length;
+  const each = (source: { drawnUniformly: boolean }) => (source.drawnUniformly ? (rareSources ? 6 : 12) : Math.ceil((wantUniform ? 6 : 12) / rareSources));
   for (const source of sources) {
     let taken = 0;
-    while (source.queue.length && taken < each) {
+    while (source.queue.length && taken < each(source)) {
       const row = source.queue.shift() as LookupRow;
       if (scanned.has(row[1])) continue;
       scanned.add(row[1]);
