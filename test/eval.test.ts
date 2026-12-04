@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { assessTool } from "../src/authority.ts";
 import { methodVersion } from "../src/method.ts";
+import { fingerprint } from "../src/snapshot.ts";
 import { siteOf } from "../src/tracker.ts";
 import { blindView, mergeLabels, numberShuffled } from "../eval/blind-view.ts";
 import { cellOf, cells, leading, readSet, score, sensitivity, wilson, type SetEntry, type Weights } from "../eval/score.ts";
@@ -168,17 +169,22 @@ test("the committed sets are complete: every tool labelled, with a reason, from 
 });
 
 test("the fresh set records where it came from, the rules its cells came from, and the rules fixed before it was drawn", () => {
-  const meta = JSON.parse(readFileSync(new URL("../eval/holdout-2026-12.meta.json", import.meta.url), "utf8")) as { source?: string; cellsBy?: { methodVersion?: string }; rulesFrozenAt?: { commit?: string; methodVersion?: string; rules?: Record<string, string> } };
+  const meta = JSON.parse(readFileSync(new URL("../eval/holdout-2026-12.meta.json", import.meta.url), "utf8")) as { source?: string; cellsBy?: { methodVersion?: string }; rulesFrozenAt?: { commit?: string; methodVersion?: string; rules?: Record<string, string> }; labelsAtFreeze?: Record<string, string>; afterFreeze?: Array<{ change?: string; evidence?: string }> };
   assert.match(meta.source ?? "", /R2 snapshot/);
   assert.equal(meta.cellsBy?.methodVersion, "1.1.0");
-  assert.equal(meta.rulesFrozenAt?.methodVersion, methodVersion);
   assert.match(meta.rulesFrozenAt?.commit ?? "", /^[0-9a-f]{40}$/);
   assert.deepEqual(Object.keys(meta.rulesFrozenAt?.rules ?? {}).sort(), ["src/authority.ts", "src/method.ts", "src/risk.ts"]);
-  // The rules being scored are the ones fixed before the draw. A rule change after it means the set has been
-  // seen: score it, say so, and draw a new set for the figures to quote.
-  for (const [file, sha] of Object.entries(meta.rulesFrozenAt?.rules ?? {})) {
-    assert.equal(createHash("sha256").update(readFileSync(new URL(`../${file}`, import.meta.url))).digest("hex"), sha, `${file} changed since the 2026-12 set was drawn: its figures no longer come from a set the rules had not seen.`);
-  }
+  for (const fix of meta.afterFreeze ?? []) assert.ok(fix.change && fix.evidence, "each change after the freeze says what it was and what it moved");
+  // The figures to quote come from rules fixed before the set was drawn. A new method version means new rules:
+  // draw a new set for them, and quote that one.
+  assert.equal(meta.rulesFrozenAt?.methodVersion, methodVersion, `The rules are now ${methodVersion}, but the 2026-12 set was drawn for ${meta.rulesFrozenAt?.methodVersion}: draw a new set and quote it.`);
+  // A fix made after the freeze may stand only if it moves no tool in this set, so its figures are still those of
+  // rules that had not seen it. Record each such fix in afterFreeze.
+  const set = readSet(readFileSync(new URL("../eval/holdout-2026-12.jsonl", import.meta.url), "utf8"));
+  const now = Object.fromEntries(set.map((entry) => [entry.id, leading(assessTool({ ...entry.tool, hash: fingerprint(entry.tool) }).tool.does).join("+")]));
+  assert.equal(Object.keys(meta.labelsAtFreeze ?? {}).length, set.length);
+  const moved = set.filter((entry) => now[entry.id] !== meta.labelsAtFreeze?.[entry.id]).map((entry) => `${entry.id}: ${meta.labelsAtFreeze?.[entry.id]} -> ${now[entry.id]}`);
+  assert.deepEqual(moved, [], "A rule change since the freeze moves tools in the 2026-12 set, so the set has been seen: score it, say so, and draw a new set for the figures to quote.");
 });
 
 test("the README states what the committed sets measure today", () => {

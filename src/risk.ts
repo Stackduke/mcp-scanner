@@ -35,7 +35,7 @@ const handedTo = new Set(["human", "agent", "operator", "person", "support", "de
 // `destructiveHint: true` where nothing else speaks: "Make an AI video", `hang_up`.
 const otherActs = ["generate", "make", "render", "convert", "compose", "draw", "hang"];
 const endsOrUndoes = new Set(["sure", "certain", "clean", "distclean", "down", "rm", "rmi"]);
-const credentials = new Set(["key", "keys", "keypair", "token", "tokens", "secret", "secrets", "password", "passwords", "credential", "credentials", "codes", "certificate", "certificates", "cert", "certs", "paid", "plan", "billing", "subscription"]);
+const credentials = new Set(["key", "keys", "keypair", "token", "tokens", "secret", "secrets", "password", "passwords", "credential", "credentials", "code", "codes", "certificate", "certificates", "cert", "certs", "paid", "plan", "billing", "subscription"]);
 // Words in a description that say something is lost or replaced: there the hint stands.
 const losesSomething = new Set(["lost", "loses", "discarded", "discards", "replacing", "replaces", "superseding", "supersedes", "unrecoverable", "irreversible", "permanently", "place", "kept", "stop", "stops", "overwrites", "overwriting", "inactive"]);
 const broadWords = ["sql", "shell", "bash", "command", "cmd", "exec", "execute", "eval", "script", "graphql", "raw", "arbitrary", "cypher", "terminal", "powershell"];
@@ -139,9 +139,10 @@ function fromWords(tokens: string[], { inName = true, moneyFrom = tokens }: { in
   // In a name, a first word that is mainly a thing, before a word that reads, names the thing read
   // (`email_check`), and a first word in "-ed" describes a thing (`shared_room_plan`, `published_posts`).
   const first = tokens[0];
-  // A money word that is usually a thing, before a word for something looked at, names what is looked at: `purchase_status`, `trade_history`.
+  // A money word that is usually a thing, before a word for something looked at that ends the name, names what is
+  // looked at: `purchase_status`, `trade_history` (`purchase_status_publish` still moves money).
   const laterRead = inName && first !== undefined && isIn(first, thingsFirst) ? tokens.slice(1).find((token) => kindOf(token) === "read" || readsAsAgent(token))
-    : inName && first !== undefined && isIn(first, nounLike) && isIn(first, moneyWords) && readingHeads.has(tokens[1] as string) && !["url", "urls", "guard"].includes(tokens[1] as string) ? tokens[1] : undefined;
+    : inName && first !== undefined && isIn(first, nounLike) && isIn(first, moneyWords) && tokens.length === 2 && readingHeads.has(tokens[1] as string) && !["url", "urls", "guard"].includes(tokens[1] as string) ? tokens[1] : undefined;
   const describing = inName && first !== undefined && tokens.length > 1 && first.length > 4 && first.endsWith("ed");
   const last = tokens.at(-1);
   if (!found.size && laterRead) found.set("read", laterRead);
@@ -188,8 +189,9 @@ const readingHeads = new Set(["status", "statuses", "stats", "statistics", "info
  * - otherwise the first word is (`transfer_funds`, `send_report`);
  * - later, an "-ed", "-ing" or plural form is not (`read_sending_status`, `search_tweets`), nor a word after
  *   one that reads (`preview_clear_load_revenue`), nor a word that is usually a thing before another verb
- *   (`style_purchase_buy_url`). A word that destroys gives way only to a name opening with get, list,
- *   fetch, read or preview, and never as the last word. A money word that opens the name is never the thing looked at (`pay_url`).
+ *   (`style_purchase_buy_url`). A word that destroys is, in its "-s" form (`user_deletes_account`), and gives
+ *   way only to a name opening with get, list, fetch, read or preview, and never as the last word. A word that
+ *   sends or moves money does not give way to one that reads (`get_send`, `query_withdraw`). A money word that opens the name is never the thing looked at (`pay_url`).
  */
 export function isNameVerb(tokens: string[], at: number): boolean {
   const token = tokens[at];
@@ -201,11 +203,13 @@ export function isNameVerb(tokens: string[], at: number): boolean {
   if (!destroys && !(at === 0 && isIn(token, moneyWords)) && next !== undefined && at + 1 === tokens.length - 1 && readingHeads.has(next)) return false;
   if (next !== undefined && isIn(token, nounLike) && !isIn(token, moneyWords) && plainRead(next)) return false;
   if (at === 0) return true;
-  if (pastOrOngoing(token) || (token.endsWith("s") && !verbs.destructive.includes(token) && !verbs.send.includes(token) && !verbs.write.includes(token) && kindOf(token) !== null)) return false;
+  if (pastOrOngoing(token) || (!destroys && token.endsWith("s") && !verbs.destructive.includes(token) && !verbs.send.includes(token) && !verbs.write.includes(token) && kindOf(token) !== null)) return false;
   // A word that destroys counts as the name's last word (`lookup_table_delete`, `check_delete`), and otherwise
   // gives way only to a name that opens with get, list, fetch, read or preview (`get_user_delete_permission`,
   // `preview_clear_load_revenue`).
-  if (destroys ? at < tokens.length - 1 && readsFirst.has(tokens[0] as string) : tokens.slice(0, at).some((word, index) => kindOf(word) === "read" && (index === 0 || plainRead(word)))) return false;
+  // A word that sends or moves money does not give way to a word that reads before it (`get_send`, `query_withdraw`).
+  const sendsOrPays = isIn(token, moneyWords) || kindOf(token) === "send";
+  if (destroys ? at < tokens.length - 1 && readsFirst.has(tokens[0] as string) : !sendsOrPays && tokens.slice(0, at).some((word, index) => kindOf(word) === "read" && (index === 0 || plainRead(word)))) return false;
   if (!destroys && isIn(token, nounLike) && next !== undefined && kindOf(next) !== null) return false;
   return true;
 }
@@ -322,16 +326,18 @@ function inListOfChanges(tokens: string[], at: number): boolean {
 function someoneElse(tokens: string[], at: number): boolean {
   const previous = tokens[at - 1], earlier = tokens[at - 2];
   if ((tokens[at] as string).endsWith("s") && previous !== undefined && earlier !== undefined && articles.has(earlier) && kindOf(previous) === null && !selfWords.has(previous)) return true;
-  // "the runtime will silently drop": a verb after "will", "can" and the like, whose subject is a thing named
-  // with "the" or "a" and is not the tool ("the tool will delete", "it can drop" still count).
+  // "the runtime will silently drop": a verb after "will", "can" and the like, whose subject is another party
+  // named with "the" or "a" (the runtime, the user, the client...). Anything else is taken to be the tool or
+  // what it sets off: "the tool will delete", "it can drop", "the database will delete" still count.
   let before = at - 1;
   while (before >= 0 && adverb(tokens[before] as string)) before -= 1;
   if (!modals.has(tokens[before] as string)) return false;
   const subject = tokens[before - 1];
-  return subject !== undefined && kindOf(subject) === null && !selfWords.has(subject) && !doingWords.has(subject) && [tokens[before - 2], tokens[before - 3]].some((word) => word !== undefined && articles.has(word));
+  return subject !== undefined && otherParties.has(subject) && [tokens[before - 2], tokens[before - 3]].some((word) => word !== undefined && articles.has(word));
 }
-// Words for the call itself, which are the tool: "the operation will delete it", "the handler will delete them".
-const doingWords = new Set(["operation", "mutation", "method", "handler", "procedure", "mcp", "system", "job", "script", "request", "call", "query", "task", "process", "workflow", "pipeline", "backend", "routine", "worker"]);
+// Parties other than the tool, whose acts after "will", "can" and the like are theirs: "the runtime will silently drop".
+// A closed list: an unknown subject ("the database will delete", "the queue will send") may be the call's own effect.
+const otherParties = new Set(["runtime", "runtimes", "user", "users", "client", "clients", "caller", "callers", "provider", "providers", "host", "hosts", "browser", "browsers", "model", "models", "human", "humans", "owner", "owners", "admin", "admins", "customer", "customers"]);
 const modals = new Set(["will", "would", "can", "could", "may", "might", "should", "must"]);
 // Words that say the act is prepared or simulated, not done: "Prepare removing one record".
 const notDoneYet = new Set(["prepare", "prepares", "preparing", "simulate", "simulates", "simulating", "propose", "proposes", "proposing"]);
@@ -343,7 +349,9 @@ const onlyPrepared = (tokens: string[], at: number) => notDoneYet.has(tokens[at 
 // ("status updates" are sent).
 const looksAt = (tokens: string[], at: number) => {
   const token = tokens[at] as string, next = tokens[at + 1], after = tokens[at + 2];
-  const previous = tokens[at - 1];
+  let before = at - 1;
+  while (before >= 0 && adverb(tokens[before] as string)) before -= 1;
+  const previous = tokens[before];
   // Not where a verb starts a clause: first, after a comma or colon, or after "and", "or", "then".
   return kindOf(token) !== "destructive" && verbs[kindOf(token) as Kind]?.includes(token) === true && previous !== undefined && !clauseMarkers.has(previous) && !joined(previous)
     && next !== undefined && (readingHeads.has(next) || (next.length > 4 && next.endsWith("s") && kindOf(next) === "read"))

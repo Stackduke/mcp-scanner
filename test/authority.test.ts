@@ -110,7 +110,8 @@ test("against a read-only mark, a description's act counts only where the tool d
   assert.equal(kindOf("Prepare removing one record; returns a preview and a confirmation token."), "read");
   assert.equal(kindOf("Removes the record."), "destructive");
   // Another tool's name says what that tool does.
-  assert.equal(kindOf("Returns one item. Chain: search_items, get_item, send_message."), "read");
+  assert.equal(kindOf("Returns one item: search_items→get_item→send_message."), "read");
+  assert.equal(kindOf("Returns one item; use send_message to reply."), "read");
   assert.equal(kindOf("Returns one item and sends it to the owner by email."), "send");
   // An acting word used before a word for something looked at.
   assert.equal(kindOf("Aggregate send counts by status, for one template."), "read");
@@ -133,6 +134,22 @@ test("against a read-only mark, a description's act counts only where the tool d
   assert.equal(all([{ name: "ops_bot", description: "Slack status bot (send status to the ops channel)." }])[0]?.kind, "send");
   // After a heading, a word that destroys still counts.
   assert.equal(kindOf("Description: Retrieve messages, permanently deleted after retrieval."), "destructive");
+});
+
+test("against a read-only mark, effects of the call and risky name verbs still count", () => {
+  const kindOf = (name: string, description?: string) => all([{ name, ...(description ? { description } : {}), ...readOnly }])[0]?.kind;
+  // Only a closed list of other parties is set aside after "will", "can" and the like: anything else may be the call's own effect.
+  assert.equal(kindOf("fetch_records", "Fetches records and the database will permanently delete records older than 30 days."), "destructive");
+  assert.equal(kindOf("get_page", "Fetches a page; the crawler can delete cached pages."), "destructive");
+  assert.equal(kindOf("get_items", "Reads items and the queue will then send them to the team."), "send");
+  assert.equal(kindOf("check_project", "Validates the project and lists what the user can delete."), "read");
+  // A money or send word in a name does not give way to an opening word that reads.
+  for (const name of ["query_withdraw", "search_buy_token"]) assert.equal(kindOf(name), "money", name);
+  for (const name of ["fetch_send_email", "preview_send_email", "get_send"]) assert.equal(kindOf(name), "send", name);
+  // A word that destroys, in its "-s" form, is the verb.
+  for (const name of ["account_deletes", "user_deletes_account", "job_purges_logs"]) assert.equal(kindOf(name), "destructive", name);
+  // Still read: a word used as the thing looked at.
+  for (const name of ["email__get_send_stats", "publish_status", "get_transfer_history", "list_deleted_items"]) assert.equal(kindOf(name), "read", name);
 });
 
 test("a destructiveHint with nothing else to go on is kept, and shown as the spec's default", () => {

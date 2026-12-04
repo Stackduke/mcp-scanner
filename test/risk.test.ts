@@ -274,6 +274,8 @@ test("transfer moves money unless what it transfers is not money", () => {
 test("a money word before a word for something looked at names what is looked at", () => {
   for (const name of ["purchase_status", "trade_history", "deposit_info", "transfer_status"]) assert.equal(classes(name), "read", name);
   for (const name of ["buy_tokens", "place_order", "purchase", "post_status", "pay_url"]) assert.notEqual(classes(name), "read", name);
+  // Only where that word ends the name: after it, an acting word acts.
+  for (const name of ["purchase_status_publish", "transfer_status_notify", "pay_info_save", "refund_status_email"]) assert.notEqual(classes(name), "read", name);
 });
 
 test("a web address in a description is a name, and a heading before a colon is not the verb", () => {
@@ -281,6 +283,8 @@ test("a web address in a description is a name, and a heading before a colon is 
   assert.equal(classes("morpho", { description: "Stake tokens on lido.fi and return the receipt." }), "write+money");
   assert.equal(classes("profile", { description: "Purpose: Replace sections of the profile, so send every entry it keeps." }), "write");
   assert.equal(classes("profile", { description: "Purpose: Send the profile to the given address." }), "send");
+  // An adverb before a bare acting word does not make it a thing looked at.
+  assert.equal(classes("bot", { description: "A bot to immediately send stats." }), "send");
 });
 
 test("a destructiveHint where nothing else speaks is the spec's default, and a verb for making or ending something outweighs it", () => {
@@ -291,7 +295,7 @@ test("a destructiveHint where nothing else speaks is the spec's default, and a v
   assert.equal(classes("website.unpublish", { annotations: { readOnlyHint: false, destructiveHint: true } }), "destructive");
   // Not beside money, for a key, nor as "make sure", `make_clean` or `compose_down`: there the hint stands.
   const hinted = { annotations: { readOnlyHint: false, destructiveHint: true } };
-  for (const tool of [{ name: "make_payment" }, { name: "generate_payout" }, { name: "generate_new_api_key" }, { name: "make_clean" }, { name: "compose_down" }, { name: "vm_teardown", description: "Make sure you have a backup before calling." }, { name: "compose_rm" }, { name: "convert_trial", description: "Converts the trial to a paid plan." }, { name: "convert_disk", description: "Converts the disk format in place." }, { name: "generate_ssh_keypair" }, { name: "generate_site", description: "Generates the site into ./dist, wiping the folder first." }]) {
+  for (const tool of [{ name: "make_payment" }, { name: "generate_payout" }, { name: "generate_new_api_key" }, { name: "make_clean" }, { name: "compose_down" }, { name: "vm_teardown", description: "Make sure you have a backup before calling." }, { name: "compose_rm" }, { name: "convert_trial", description: "Converts the trial to a paid plan." }, { name: "convert_disk", description: "Converts the disk format in place." }, { name: "generate_ssh_keypair" }, { name: "make_code", description: "Make a new access code." }, { name: "generate_site", description: "Generates the site into ./dist, wiping the folder first." }]) {
     assert.equal(classes(tool.name, { ...tool, ...hinted }), "destructive", tool.name);
   }
 });
