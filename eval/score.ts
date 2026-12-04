@@ -1,7 +1,7 @@
 /**
  * How often the scanner's labels agree with a reader's, over a labelled set of tools.
  *
- *   node eval/score.ts [eval/holdout-2026-11.jsonl] [--unweighted]
+ *   node eval/score.ts [eval/holdout-2026-12.jsonl] [--unweighted]
  *
  * The output names the method version of the rules it ran (`methodVersion`, src/method.ts), so a
  * figure can be tied to the rules that gave it.
@@ -329,7 +329,7 @@ export function describe(result: Score, check?: ReturnType<typeof sensitivity>):
 }
 
 if (import.meta.main) {
-  const path = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? new URL("holdout-2026-11.jsonl", import.meta.url).pathname;
+  const path = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? new URL("holdout-2026-12.jsonl", import.meta.url).pathname;
   const entries = readSet(readFileSync(path, "utf8"));
   // Without its weights the set describes only itself, so that is asked for, never fallen back to.
   const weights = process.argv.includes("--unweighted") ? undefined : JSON.parse(readFileSync(path.replace(/\.jsonl$/, ".meta.json"), "utf8")) as Weights;

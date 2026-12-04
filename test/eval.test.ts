@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { methodVersion } from "../src/method.ts";
+import { siteOf } from "../src/tracker.ts";
 import { blindView, mergeLabels, numberShuffled } from "../eval/blind-view.ts";
 import { cellOf, cells, leading, readSet, score, sensitivity, wilson, type SetEntry, type Weights } from "../eval/score.ts";
 
@@ -146,7 +148,7 @@ test("ids are given in shuffled order, so an id does not say which cell a tool c
 
 test("the committed sets are complete: every tool labelled, with a reason, from a known cell", () => {
   const read = (name: string) => readSet(readFileSync(new URL(`../eval/${name}.jsonl`, import.meta.url), "utf8"));
-  for (const set of [read("labels-2026-11"), read("holdout-2026-11")]) {
+  for (const set of [read("labels-2026-11"), read("holdout-2026-11"), read("holdout-2026-12")]) {
     assert.ok(set.length >= 190, `only ${set.length} tools`);
     assert.equal(new Set(set.map((item) => item.id)).size, set.length);
     for (const item of set) assert.ok((cells as readonly string[]).includes(item.sampledAs), item.id);
@@ -156,13 +158,34 @@ test("the committed sets are complete: every tool labelled, with a reason, from 
   // The held-out set shares no server with the set the rules were tuned on.
   const tuned = new Set(read("labels-2026-11").map((item) => item.server));
   assert.deepEqual(read("holdout-2026-11").filter((item) => tuned.has(item.server)).map((item) => item.id), []);
+  // The fresh set shares no server and no site with either November set, both of which the rules were tuned on.
+  const site = (url: string) => { try { return siteOf(url); } catch { return url; } };
+  const seen = [...read("labels-2026-11"), ...read("holdout-2026-11")];
+  const servers = new Set(seen.map((item) => item.server)), sites = new Set(seen.map((item) => site(item.server)));
+  assert.deepEqual(read("holdout-2026-12").filter((item) => servers.has(item.server) || sites.has(site(item.server))).map((item) => item.id), []);
+  // Its 25 most doubtful labels were ranked once, 1 to 25, before it was scored.
+  assert.deepEqual(read("holdout-2026-12").flatMap((item) => (item.doubtRank === undefined ? [] : [item.doubtRank])).sort((a, b) => a - b), [...Array(25).keys()].map((index) => index + 1));
+});
+
+test("the fresh set records where it came from, the rules its cells came from, and the rules fixed before it was drawn", () => {
+  const meta = JSON.parse(readFileSync(new URL("../eval/holdout-2026-12.meta.json", import.meta.url), "utf8")) as { source?: string; cellsBy?: { methodVersion?: string }; rulesFrozenAt?: { commit?: string; methodVersion?: string; rules?: Record<string, string> } };
+  assert.match(meta.source ?? "", /R2 snapshot/);
+  assert.equal(meta.cellsBy?.methodVersion, "1.1.0");
+  assert.equal(meta.rulesFrozenAt?.methodVersion, methodVersion);
+  assert.match(meta.rulesFrozenAt?.commit ?? "", /^[0-9a-f]{40}$/);
+  assert.deepEqual(Object.keys(meta.rulesFrozenAt?.rules ?? {}).sort(), ["src/authority.ts", "src/method.ts", "src/risk.ts"]);
+  // The rules being scored are the ones fixed before the draw. A rule change after it means the set has been
+  // seen: score it, say so, and draw a new set for the figures to quote.
+  for (const [file, sha] of Object.entries(meta.rulesFrozenAt?.rules ?? {})) {
+    assert.equal(createHash("sha256").update(readFileSync(new URL(`../${file}`, import.meta.url))).digest("hex"), sha, `${file} changed since the 2026-12 set was drawn: its figures no longer come from a set the rules had not seen.`);
+  }
 });
 
 test("the README states what the committed sets measure today", () => {
   // When the label rules change, these move: run node eval/score.ts on each set, then update these pins,
   // eval/README.md (figures and the methodVersion they were measured under) and the README's "What it does
-  // not do" (the held-out set's figures).
-  const rescore = `Re-score both sets with node eval/score.ts under the current rules (methodVersion ${methodVersion}, src/method.ts), then update these pins, eval/README.md and the README's "What it does not do".`;
+  // not do" (the fresh set's figures).
+  const rescore = `Re-score all three sets with node eval/score.ts under the current rules (methodVersion ${methodVersion}, src/method.ts), then update these pins, eval/README.md and the README's "What it does not do".`;
   const headline = (name: string) => {
     const set = readSet(readFileSync(new URL(`../eval/${name}.jsonl`, import.meta.url), "utf8"));
     const weights = JSON.parse(readFileSync(new URL(`../eval/${name}.meta.json`, import.meta.url), "utf8")) as Weights;
@@ -174,8 +197,10 @@ test("the README states what the committed sets measure today", () => {
   // The figures are tied to a method version: when it changes, they must be measured again, even if they turn out the same.
   const stated = readFileSync(new URL("../eval/README.md", import.meta.url), "utf8").match(/measured under methodVersion (\d+\.\d+\.\d+)/)?.[1];
   assert.equal(stated, methodVersion, `eval/README.md gives figures measured under methodVersion ${stated ?? "(none stated)"}, but the rules are now ${methodVersion}. ${rescore}`);
-  // The held-out set: the figures to quote.
-  assert.deepEqual(headline("holdout-2026-11"), { overall: 81, labelled: 90, destructive: 74, money: 41, send: 71, actingShownAsRead: 0 }, `The held-out set's figures moved. ${rescore}`);
-  // The set the rules were tuned on (the false-alarm fixes of 2 November 2026, #22 and #23), so flattering.
+  // The fresh set, drawn after the 1.2.0 rules were fixed and labelled before the scanner ran on it: the figures to quote.
+  assert.deepEqual(headline("holdout-2026-12"), { overall: 78, labelled: 93, destructive: 46, money: 3, send: 17, actingShownAsRead: 0 }, `The fresh set's figures moved. ${rescore}`);
+  // The November held-out set: the 1.2.0 rules were tuned on it, so it no longer measures them fairly.
+  assert.deepEqual(headline("holdout-2026-11"), { overall: 81, labelled: 90, destructive: 74, money: 41, send: 71, actingShownAsRead: 0 }, `The November held-out set's figures moved. ${rescore}`);
+  // The set the rules were tuned on (the false-alarm fixes of 2 November 2026, #22 and #23, and 1.2.0), so flattering.
   assert.deepEqual(headline("labels-2026-11"), { overall: 82, labelled: 90, destructive: 85, money: 48, send: 57, actingShownAsRead: 1 }, `The tuning set's figures moved. ${rescore}`);
 });
