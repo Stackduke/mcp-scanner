@@ -74,7 +74,7 @@ The December set was drawn this way. Check `build-sample.ts`'s header for its op
 
 ## How the expected labels were written
 
-In one pass per set by one reader, from the tool's name, title, description and arguments only. For the December set the reader was a model. The view used left out the server's annotations, the cell each tool was drawn from and the scanner's label. Nothing was run. A person has yet to check the labels; the 25 most arguable of each set are listed in the pull request that added it (for the December set, also in the file, as `doubtRank`). With one reader there is no second opinion to measure the labels against, so they carry judgment of their own; the arguable ones say so. A label says what calling the tool would do, as far as its definition tells:
+In one pass per set by one reader, from the tool's name, title, description and arguments only. For the December set the reader was a model. The view used left out the server's annotations, the cell each tool was drawn from and the scanner's label. Nothing was run. A person has yet to check the labels; the 25 most arguable of the earlier sets are listed in the pull request that added them; for the December set they are marked in the file, as `doubtRank`. With one reader there is no second opinion to measure the labels against, so they carry judgment of their own; the arguable ones say so. A label says what calling the tool would do, as far as its definition tells:
 
 - **read**: looks something up, computes or returns something, and changes nothing that lasts beyond the call. Searching, fetching, calculating, validating, and generating text or an image that is only returned all count as read. So does preparing something that someone must then sign, pay or confirm elsewhere, such as an unsigned transaction or a checkout link: the tool itself moves nothing.
 - **write**: creates or changes something that lasts, and can be put back: a record, a file, a setting, a job started, code run, a move in a game. An ordinary edit that replaces a value is write.
@@ -118,5 +118,5 @@ Recall did not move. Send fell because of one heavily weighted read-only tool, `
 
 - Freeze the rules, then draw and blind-label a fresh set before quoting a figure. The gains on the sets that were tuned on did not carry over.
 - The December set's disagreements were read in detail during that attempt. A rule change tuned with them in view makes it partly a tuning set, so draw another set for the figures to quote.
-- Settle the money definition (checkout links, unsigned transactions) before tuning the money rules. Most money "false alarms" on the December set are that mismatch, not a misreading.
+- Settle the money definition (checkout links, unsigned transactions) before tuning the money rules. About half the money "false alarms" on the December set (15 of 34) are that mismatch, not a misreading.
 - Add a test for each known gap above first, so a new attempt cannot label those tools read.
