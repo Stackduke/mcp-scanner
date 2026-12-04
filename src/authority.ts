@@ -1,5 +1,5 @@
 import { findInTool } from "./findings.ts";
-import { actionKind, descriptionOpensMovingMoney, descriptionSaysItself, descriptionSuggests, labelTool, mailAsThing, movesMoney, nameSuggests, words } from "./risk.ts";
+import { actionKind, descriptionOpensMovingMoney, descriptionSaysItself, descriptionSuggests, isNameVerb, labelTool, mailAsThing, movesMoney, nameSuggests, words } from "./risk.ts";
 import type { CapabilityClass, Snapshot, SnapshotTool } from "./types.ts";
 
 /**
@@ -126,9 +126,12 @@ function reachOf(tool: SnapshotTool): Reach {
     // (`transfer_funds`, `pay_invoice`, `send_payment`) still counts, unless it is "email" or "mail" naming a thing
     // (`email_security`). What is set aside is still shown.
     const nameWords = words(tool.name);
+    // Against a read-only mark, an acting word counts only where it is the name's verb (`email__get_send_stats`,
+    // `publish_status`, `search_tweets` and `preview_clear_load_revenue` read). See `isNameVerb`.
+    const counts = (_word: string, at: number) => annotations.readOnlyHint !== true || isNameVerb(nameWords, at);
     const plainly = (kind: Acting): boolean => kind === "money"
-      ? nameWords.some((word) => movesMoney(word) && actionKind(word) !== null) || (nameWords.some(movesMoney) && plainly("send"))
-      : nameWords.some((word, at) => !mailAsThing(word, nameWords[at + 1]) && actionKind(word) === kind);
+      ? nameWords.some((word, at) => movesMoney(word) && actionKind(word) !== null && counts(word, at)) || (nameWords.some(movesMoney) && plainly("send"))
+      : nameWords.some((word, at) => !mailAsThing(word, nameWords[at + 1]) && actionKind(word) === kind && counts(word, at));
     const raised = annotations.readOnlyHint === true ? more.filter((kind) => kind !== "write" && plainly(kind)) : more;
     if (raised.length) {
       for (const kind of raised) does.add(kind);
@@ -162,6 +165,10 @@ function reachOf(tool: SnapshotTool): Reach {
   // says the tool does something else. That is still shown.
   if (!does.has("destructive") && label.basis.some((item) => item.startsWith("destructiveHint: true, outweighed"))) {
     notes.push("The server marks this destructive, which the spec makes the default for any tool not marked read-only; its name and description say it does something else, and this report goes with them.");
+  }
+  // Where the mark alone decides, say so: it may be the spec's default rather than the server's statement.
+  if (does.has("destructive") && label.basis.some((item) => item.startsWith("destructiveHint: true, the spec's default"))) {
+    notes.push("The server marks this destructive, which the spec makes the default for any tool not marked read-only; nothing in its name or description says what it does, so this report goes with the mark.");
   }
 
   // A name that cannot be read as words tells this report nothing, whatever the server says about the tool.

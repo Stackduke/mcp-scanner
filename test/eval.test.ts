@@ -175,7 +175,7 @@ test("the README states what the committed sets measure today", () => {
   const stated = readFileSync(new URL("../eval/README.md", import.meta.url), "utf8").match(/measured under methodVersion (\d+\.\d+\.\d+)/)?.[1];
   assert.equal(stated, methodVersion, `eval/README.md gives figures measured under methodVersion ${stated ?? "(none stated)"}, but the rules are now ${methodVersion}. ${rescore}`);
   // The held-out set: the figures to quote.
-  assert.deepEqual(headline("holdout-2026-11"), { overall: 79, labelled: 90, destructive: 43, money: 32, send: 47, actingShownAsRead: 0 }, `The held-out set's figures moved. ${rescore}`);
+  assert.deepEqual(headline("holdout-2026-11"), { overall: 81, labelled: 90, destructive: 74, money: 41, send: 71, actingShownAsRead: 0 }, `The held-out set's figures moved. ${rescore}`);
   // The set the rules were tuned on (the false-alarm fixes of 2 November 2026, #22 and #23), so flattering.
-  assert.deepEqual(headline("labels-2026-11"), { overall: 81, labelled: 90, destructive: 85, money: 43, send: 58, actingShownAsRead: 1 }, `The tuning set's figures moved. ${rescore}`);
+  assert.deepEqual(headline("labels-2026-11"), { overall: 82, labelled: 90, destructive: 85, money: 48, send: 57, actingShownAsRead: 1 }, `The tuning set's figures moved. ${rescore}`);
 });

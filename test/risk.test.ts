@@ -262,3 +262,36 @@ test("a name's money word that names the record does not move money beside a ver
   };
   for (const [name, label] of Object.entries(expected)) assert.equal(classes(name), label, name);
 });
+
+test("transfer moves money unless what it transfers is not money", () => {
+  const expected: Record<string, string> = {
+    transfer_board: "write", transfer_ownership: "write", transfer_call: "write", transfer_to_human: "write",
+    transfer_domain: "write+money", transfer_funds: "write+money", transfer_sol: "write+money", transfer_token: "write+money", transfer_to_wallet: "write+money", transfer: "write+money",
+  };
+  for (const [name, label] of Object.entries(expected)) assert.equal(classes(name), label, name);
+});
+
+test("a money word before a word for something looked at names what is looked at", () => {
+  for (const name of ["purchase_status", "trade_history", "deposit_info", "transfer_status"]) assert.equal(classes(name), "read", name);
+  for (const name of ["buy_tokens", "place_order", "purchase", "post_status", "pay_url"]) assert.notEqual(classes(name), "read", name);
+});
+
+test("a web address in a description is a name, and a heading before a colon is not the verb", () => {
+  assert.equal(classes("morpho", { description: "Morpho market and vault state for stake.link flows." }), "");
+  assert.equal(classes("morpho", { description: "Stake tokens on lido.fi and return the receipt." }), "write+money");
+  assert.equal(classes("profile", { description: "Purpose: Replace sections of the profile, so send every entry it keeps." }), "write");
+  assert.equal(classes("profile", { description: "Purpose: Send the profile to the given address." }), "send");
+});
+
+test("a destructiveHint where nothing else speaks is the spec's default, and a verb for making or ending something outweighs it", () => {
+  assert.deepEqual(labelTool({ name: "housekeeping", annotations: { readOnlyHint: false, destructiveHint: true } }).basis, ["readOnlyHint: false", "destructiveHint: true, the spec's default, with nothing else saying what the tool does"]);
+  for (const tool of [{ name: "hang_up" }, { name: "generate_video" }, { name: "clip", description: "Render a clip from the timeline." }]) {
+    assert.equal(classes(tool.name, { ...tool, annotations: { readOnlyHint: false, destructiveHint: true } }), "write", tool.name);
+  }
+  assert.equal(classes("website.unpublish", { annotations: { readOnlyHint: false, destructiveHint: true } }), "destructive");
+  // Not beside money, for a key, nor as "make sure", `make_clean` or `compose_down`: there the hint stands.
+  const hinted = { annotations: { readOnlyHint: false, destructiveHint: true } };
+  for (const tool of [{ name: "make_payment" }, { name: "generate_payout" }, { name: "generate_new_api_key" }, { name: "make_clean" }, { name: "compose_down" }, { name: "vm_teardown", description: "Make sure you have a backup before calling." }, { name: "compose_rm" }, { name: "convert_trial", description: "Converts the trial to a paid plan." }, { name: "convert_disk", description: "Converts the disk format in place." }, { name: "generate_ssh_keypair" }, { name: "generate_site", description: "Generates the site into ./dist, wiping the folder first." }]) {
+    assert.equal(classes(tool.name, { ...tool, ...hinted }), "destructive", tool.name);
+  }
+});

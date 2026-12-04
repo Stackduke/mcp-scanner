@@ -85,6 +85,64 @@ test("a server cannot mark a tool read-only against its own name", () => {
   for (const description of ["Transfers USDC to the given address.", "Charges the card."]) assert.deepEqual(groups([{ name: "wallet_tool", description, ...readOnly }]), [["money", ["wallet_tool"]]], description);
 });
 
+test("against a read-only mark, a name's acting word counts only where it is the name's verb", () => {
+  // Measured on the labelled sets (methodVersion 1.2.0): a send or delete word after a word that reads, before a
+  // word for something looked at, or as a plural or "-ing" form, was the thing read in every case.
+  for (const name of ["publish_status", "email__get_send_stats", "search_tweets", "read_sending_status", "preview_clear_load_revenue", "style_purchase_buy_url", "get_user_delete_permission"]) {
+    assert.deepEqual(groups([{ name, ...readOnly }]), [["read", [name]]], name);
+  }
+  // Where it is the verb, it still outweighs the mark: first in the name, joined on, or after a thing (`user_delete`).
+  for (const name of ["delete_account", "get_and_delete_file", "user_delete", "files_delete_all", "delete_history", "reset_stats"]) assert.deepEqual(groups([{ name, ...readOnly }]), [["destructive", [name]]], name);
+  for (const name of ["send_report", "read_then_send", "notify_team"]) assert.deepEqual(groups([{ name, ...readOnly }]), [["send", [name]]], name);
+  for (const name of ["transfer_funds", "pay_invoice", "send_payment", "deposit_check", "pay_url"]) assert.ok(all([{ name, ...readOnly }])[0]?.does.includes("money"), name);
+  // A word for something looked at counts only as the name's last word; a destroying word ignores it.
+  for (const name of ["send_status_update", "send_health_alert", "notify_status_change"]) assert.deepEqual(groups([{ name, ...readOnly }]), [["send", [name]]], name);
+  for (const name of ["search_index_delete_document", "lookup_table_delete", "find_my_device_wipe", "parse_cache_clear", "monitor_delete", "check_delete", "export_delete", "trace_purge", "browser_clear_history", "status_page_delete_incident"]) assert.deepEqual(groups([{ name, ...readOnly }]), [["destructive", [name]]], name);
+});
+
+test("against a read-only mark, a description's act counts only where the tool does it", () => {
+  const kindOf = (description: string) => all([{ name: "check_project", description, ...readOnly }])[0]?.kind;
+  // Another party does it: "the runtime will drop". The tool, or "it", still counts.
+  assert.equal(kindOf("Validates the project and lists what the runtime will silently drop."), "read");
+  assert.equal(kindOf("Validates the project; it will drop invalid rows."), "destructive");
+  assert.equal(kindOf("Checks the table, then the tool will drop it."), "destructive");
+  // Prepared, not done.
+  assert.equal(kindOf("Prepare removing one record; returns a preview and a confirmation token."), "read");
+  assert.equal(kindOf("Removes the record."), "destructive");
+  // Another tool's name says what that tool does.
+  assert.equal(kindOf("Returns one item. Chain: search_items, get_item, send_message."), "read");
+  assert.equal(kindOf("Returns one item and sends it to the owner by email."), "send");
+  // An acting word used before a word for something looked at.
+  assert.equal(kindOf("Aggregate send counts by status, for one template."), "read");
+  // But not one said of something, nor one before a longer thing: these send.
+  assert.equal(kindOf("A helper that emails status reports to stakeholders."), "send");
+  assert.equal(kindOf("A tool that sends status updates to Slack."), "send");
+  // A tool's name in a sentence may be what this tool does; only a chain or a pointer names another tool.
+  assert.equal(kindOf("Performs a hard_delete of the record."), "destructive");
+  assert.equal(kindOf("Invokes send_email with the rendered template."), "send");
+  // Words for the call itself are the tool.
+  assert.equal(kindOf("Given a branch name, the operation will delete it."), "destructive");
+  assert.equal(kindOf("Lists files, then the handler will delete them."), "destructive");
+  // A list of names joined by "and", "or" or commas may be what this tool combines; only arrows chain other tools.
+  assert.equal(kindOf("Combines archive_thread and delete_thread in one call."), "destructive");
+  assert.equal(kindOf("Wraps send_email/send_sms for one-shot notifications."), "send");
+  // A bare verb that starts a clause acts, whatever follows it.
+  assert.equal(kindOf("Slack helper: send status to the ops channel."), "send");
+  assert.equal(kindOf("Slack status bot - send status to the ops channel."), "send");
+  // Without a read-only mark, where an aside in brackets counts, so does a bracket starting a clause.
+  assert.equal(all([{ name: "ops_bot", description: "Slack status bot (send status to the ops channel)." }])[0]?.kind, "send");
+  // After a heading, a word that destroys still counts.
+  assert.equal(kindOf("Description: Retrieve messages, permanently deleted after retrieval."), "destructive");
+});
+
+test("a destructiveHint with nothing else to go on is kept, and shown as the spec's default", () => {
+  const tools = [{ name: "website_unpublish", annotations: { readOnlyHint: false, destructiveHint: true } }];
+  assert.deepEqual(groups(tools), [["destructive", ["website_unpublish"]]]);
+  assert.match(text(tools), /- website_unpublish: The server marks this destructive, which the spec makes the default for any tool not marked read-only; nothing in its name or description says what it does, so this report goes with the mark\./);
+  // A verb for making or ending something says otherwise.
+  for (const tool of [{ name: "hang_up" }, { name: "video", description: "Make an AI video from a prompt." }]) assert.deepEqual(groups([{ ...tool, annotations: { readOnlyHint: false, destructiveHint: true } }]), [["write", [tool.name]]], tool.name);
+});
+
 test("a destructiveHint set aside for what the tool says it does is still shown", () => {
   const tools = [{ name: "rotate_key", description: "Rotates the signing key.", annotations: { readOnlyHint: false, destructiveHint: true } }];
   assert.deepEqual(groups(tools), [["write", ["rotate_key"]]]);

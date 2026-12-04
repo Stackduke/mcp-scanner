@@ -27,6 +27,17 @@ const moneyWords = ["pay", "payment", "refund", "charge", "payout", "invoice", "
 // Verbs that only edit a record: beside them, a word naming money is the record, not money moved.
 const editVerbs = ["update", "edit", "modify", "set", "rename", "tag", "untag", "label", "hide", "unhide", "archive", "mark", "annotate", "comment", "pin", "star", "flag", "bookmark"];
 const testnets = new Set(["testnet", "devnet"]);
+// Things a name can transfer that are not money: `transfer_board`, `transfer_ownership`, `transfer_call`.
+const handedOver = new Set(["ownership", "owner", "owners", "board", "boards", "file", "files", "folder", "folders", "project", "projects", "repo", "repos", "repository", "repositories", "team", "teams", "workspace", "workspaces", "ticket", "tickets", "call", "calls", "chat", "chats", "conversation", "conversations", "task", "tasks", "issue", "issues", "document", "documents", "doc", "docs", "page", "pages", "role", "roles", "lead", "leads", "contact", "contacts", "admin"]);
+// Who a conversation is handed to: `transfer_to_human`.
+const handedTo = new Set(["human", "agent", "operator", "person", "support", "department", "queue", "specialist", "representative", "staff"]);
+// Verbs for making or ending something that the lists above leave out. Only weighed against a server's
+// `destructiveHint: true` where nothing else speaks: "Make an AI video", `hang_up`.
+const otherActs = ["generate", "make", "render", "convert", "compose", "draw", "hang"];
+const endsOrUndoes = new Set(["sure", "certain", "clean", "distclean", "down", "rm", "rmi"]);
+const credentials = new Set(["key", "keys", "keypair", "token", "tokens", "secret", "secrets", "password", "passwords", "credential", "credentials", "codes", "certificate", "certificates", "cert", "certs", "paid", "plan", "billing", "subscription"]);
+// Words in a description that say something is lost or replaced: there the hint stands.
+const losesSomething = new Set(["lost", "loses", "discarded", "discards", "replacing", "replaces", "superseding", "supersedes", "unrecoverable", "irreversible", "permanently", "place", "kept", "stop", "stops", "overwrites", "overwriting", "inactive"]);
 const broadWords = ["sql", "shell", "bash", "command", "cmd", "exec", "execute", "eval", "script", "graphql", "raw", "arbitrary", "cypher", "terminal", "powershell"];
 const broadProperties = ["sql", "command", "cmd", "script", "cypher", "graphql", "shell", "statement"];
 
@@ -128,7 +139,9 @@ function fromWords(tokens: string[], { inName = true, moneyFrom = tokens }: { in
   // In a name, a first word that is mainly a thing, before a word that reads, names the thing read
   // (`email_check`), and a first word in "-ed" describes a thing (`shared_room_plan`, `published_posts`).
   const first = tokens[0];
-  const laterRead = inName && first !== undefined && isIn(first, thingsFirst) ? tokens.slice(1).find((token) => kindOf(token) === "read" || readsAsAgent(token)) : undefined;
+  // A money word that is usually a thing, before a word for something looked at, names what is looked at: `purchase_status`, `trade_history`.
+  const laterRead = inName && first !== undefined && isIn(first, thingsFirst) ? tokens.slice(1).find((token) => kindOf(token) === "read" || readsAsAgent(token))
+    : inName && first !== undefined && isIn(first, nounLike) && isIn(first, moneyWords) && readingHeads.has(tokens[1] as string) && !["url", "urls", "guard"].includes(tokens[1] as string) ? tokens[1] : undefined;
   const describing = inName && first !== undefined && tokens.length > 1 && first.length > 4 && first.endsWith("ed");
   const last = tokens.at(-1);
   if (!found.size && laterRead) found.set("read", laterRead);
@@ -147,7 +160,9 @@ function fromWords(tokens: string[], { inName = true, moneyFrom = tokens }: { in
   // A word that names money, not a way of moving it ("transaction", "order"), needs a verb that does more
   // than edit the record: `void_transaction` moves money, `update_transaction` does not. Testnet tokens are not money.
   const editsOnly = actedOn.length > 0 && actedOn.every((token) => isIn(token, editVerbs));
-  const money = moneyFrom.filter((token) => isIn(token, moneyWords) && !(editsOnly && kindOf(token) === null));
+  // "transfer" of something that is not money hands it over: `transfer_board`, `transfer_to_human`.
+  const handsOver = (at: number) => moneyFrom === tokens && isIn(tokens[at] as string, ["transfer"]) && (handedOver.has(tokens[at + 1] as string) || (tokens[at + 1] === "to" && handedTo.has(tokens[at + 2] as string)));
+  const money = moneyFrom.filter((token, at) => isIn(token, moneyWords) && !(editsOnly && kindOf(token) === null) && !handsOver(at));
   if (money.length && actingFound.length && !tokens.some((token) => testnets.has(token)) && !moneyFrom.some((token) => testnets.has(token))) { classes.add("money"); basis.push(...money.map((word) => `"${word}"`)); }
   return { classes: order.filter((item) => classes.has(item)), basis: [...new Set(basis)] };
 }
@@ -155,6 +170,44 @@ function fromWords(tokens: string[], { inName = true, moneyFrom = tokens }: { in
 /** What the name alone suggests, for comparing against what a server's annotations claim. */
 export function nameSuggests(tool: ToolDefinition): CapabilityClass[] {
   return fromWords(words(tool.name)).classes;
+}
+
+// Words that, after an acting word, make it the thing looked at: `publish_status`, `send_stats`, `buy_url`.
+// "report", "summary", "link" and "quote" are left out: `send_report` and `send_quote` send.
+const readsFirst = new Set(["get", "list", "fetch", "read", "preview"]);
+const readingHeads = new Set(["status", "statuses", "stats", "statistics", "info", "history", "url", "urls", "guard", "count", "counts", "limits", "readiness", "health"]);
+
+/**
+ * Whether the word at `at` is what a name says the tool does, rather than part of the thing it reads. Used where
+ * the server marks a tool read-only, so a word only overrules the server when it is the name's verb:
+ * - a word joined on with "and", "then" or "or" is (`get_and_delete_file`);
+ * - a word before a word for something looked at, ending the name, is not (`publish_status`, `email_send_stats`),
+ *   unless it destroys (`delete_history`, `reset_stats`); before more words it is (`send_status_update`);
+ * - a word that is usually a thing, before a word that reads, is not (`email__get_send_stats`, `transfer_list`),
+ *   unless it is money (`deposit_check`);
+ * - otherwise the first word is (`transfer_funds`, `send_report`);
+ * - later, an "-ed", "-ing" or plural form is not (`read_sending_status`, `search_tweets`), nor a word after
+ *   one that reads (`preview_clear_load_revenue`), nor a word that is usually a thing before another verb
+ *   (`style_purchase_buy_url`). A word that destroys gives way only to a name opening with get, list,
+ *   fetch, read or preview, and never as the last word. A money word that opens the name is never the thing looked at (`pay_url`).
+ */
+export function isNameVerb(tokens: string[], at: number): boolean {
+  const token = tokens[at];
+  if (token === undefined) return false;
+  const previous = tokens[at - 1], next = tokens[at + 1];
+  if (previous === "and" || previous === "then" || previous === "or") return true;
+  const destroys = kindOf(token) === "destructive";
+  // Only as the name's last word: `send_status_update` and `send_health_alert` send.
+  if (!destroys && !(at === 0 && isIn(token, moneyWords)) && next !== undefined && at + 1 === tokens.length - 1 && readingHeads.has(next)) return false;
+  if (next !== undefined && isIn(token, nounLike) && !isIn(token, moneyWords) && plainRead(next)) return false;
+  if (at === 0) return true;
+  if (pastOrOngoing(token) || (token.endsWith("s") && !verbs.destructive.includes(token) && !verbs.send.includes(token) && !verbs.write.includes(token) && kindOf(token) !== null)) return false;
+  // A word that destroys counts as the name's last word (`lookup_table_delete`, `check_delete`), and otherwise
+  // gives way only to a name that opens with get, list, fetch, read or preview (`get_user_delete_permission`,
+  // `preview_clear_load_revenue`).
+  if (destroys ? at < tokens.length - 1 && readsFirst.has(tokens[0] as string) : tokens.slice(0, at).some((word, index) => kindOf(word) === "read" && (index === 0 || plainRead(word)))) return false;
+  if (!destroys && isIn(token, nounLike) && next !== undefined && kindOf(next) !== null) return false;
+  return true;
 }
 
 // Words that deny what follows them in a clause: "does not create", "nothing is charged", "moves no money".
@@ -174,9 +227,15 @@ const auxiliaries = new Set(["is", "are", "be", "been", "was", "were", "will", "
  * destroys or sends ("No-confirm delete"). The other denials deny the next word past "is", "be" and the
  * like ("does not create", "nothing is charged"). "no" or "nothing" after a verb denies that verb too.
  */
-function openingWords(tool: ToolDefinition, { asides = true }: { asides?: boolean } = {}): string[] {
+function openingWords(tool: ToolDefinition, { asides = true, otherTools = true }: { asides?: boolean; otherTools?: boolean } = {}): string[] {
   const tokens: string[] = [];
-  const description = asides ? (tool.description ?? "") : (tool.description ?? "").replace(/\([^()]*\)/g, " ");
+  // "for stake.link flows": a web address is a name, not words (and its dot does not end the sentence).
+  let description = (tool.description ?? "").replace(webAddress, " site ");
+  if (!asides) description = description.replace(/\([^()]*\)/g, " ");
+  // A dash between words, or an opening bracket, starts a clause, as a comma does: "Slack status bot - send status".
+  description = description.replace(/\s[-–—]\s|\(/g, ", ");
+  // "search_needs→get_need→send_message": another tool's name says what that tool does, not this one.
+  if (!otherTools) description = withoutOtherTools(description);
   for (const part of (description.split(/[.\n]/)[0] ?? "").split(/[,;:]/)) {
     if (tokens.length) tokens.push(",");
     // "ready-to-run", "pay-as-you-go": a hyphenated compound describes a thing, so it is read as one word.
@@ -203,9 +262,30 @@ function openingWords(tool: ToolDefinition, { asides = true }: { asides?: boolea
   return tokens.slice(0, 32);
 }
 
+// A tool's name: `get_need`. Another tool is named in a chain of calls joined by arrows ("search_needs→get_need→send_message")
+// or after a word that points the caller to it ("use deposit_trx", "call send_message"). Elsewhere a name may be
+// what this tool does ("Invokes send_email", "Combines archive_thread and delete_thread"), so it is kept.
+const toolName = /\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b/g;
+const pointers = new Set(["use", "call", "see", "try"]);
+function withoutOtherTools(text: string): string {
+  const found = [...text.matchAll(toolName)].map((match) => ({ start: match.index ?? 0, end: (match.index ?? 0) + match[0].length }));
+  // Joined by an arrow or a bar: a chain of calls. A list joined by "and", "or" or commas may be what this tool combines.
+  const between = (a: { end: number }, b: { start: number }) => /^\s*(?:→|->|=>|>|\|)\s*$/.test(text.slice(a.end, b.start));
+  const drop = found.filter((item, index) => {
+    const before = found[index - 1], after = found[index + 1];
+    const lastWord = text.slice(0, item.start).match(/([A-Za-z]+)\W*$/)?.[1]?.toLowerCase();
+    return (before !== undefined && between(before, item)) || (after !== undefined && between(item, after)) || (lastWord !== undefined && pointers.has(lastWord));
+  });
+  let out = text;
+  for (const item of [...drop].reverse()) out = `${out.slice(0, item.start)} ${out.slice(item.end)}`;
+  return out;
+}
+const webAddress = /\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|io|ai|app|dev|net|org|xyz|link|so|sh|co|gg|fun|finance|eth|cc)\b/gi;
 // Words a description may open with before its verb: "Use this to delete", "This tool sends", "Allows you to create".
 const leadIn = new Set(["use", "used", "this", "tool", "it", "to", "you", "can", "will", "may", "allows", "allow", "lets", "let", "helps", "help", "the", "a", "an", "agent", "function", "endpoint", "please", "we", "here"]);
 const joiners = new Set(["and", "or", "then", "also"]);
+// Headings a description may open with before a colon: "Purpose: Replace whole sections".
+const headings = new Set(["purpose", "description", "summary", "overview", "action", "usage", "what"]);
 const objectStarts = new Set(["a", "an", "the", "it", "them", "its", "their", "this", "that", "these", "those", "every", "each", "all", "any", "one", "new", "to", "on", "in", "into", "from", "for", "with", "back", "out", "up"]);
 /** "recursively", "optionally": skipped before a verb. "apply" and "reply" are verbs, so a known verb is never skipped. */
 const adverb = (token: string) => token.endsWith("ly") && kindOf(token) === null;
@@ -241,8 +321,34 @@ function inListOfChanges(tokens: string[], at: number): boolean {
 /** "Every JSON Schema a provider publishes", "when the counter resets": someone else does it. */
 function someoneElse(tokens: string[], at: number): boolean {
   const previous = tokens[at - 1], earlier = tokens[at - 2];
-  return (tokens[at] as string).endsWith("s") && previous !== undefined && earlier !== undefined && articles.has(earlier) && kindOf(previous) === null && !selfWords.has(previous);
+  if ((tokens[at] as string).endsWith("s") && previous !== undefined && earlier !== undefined && articles.has(earlier) && kindOf(previous) === null && !selfWords.has(previous)) return true;
+  // "the runtime will silently drop": a verb after "will", "can" and the like, whose subject is a thing named
+  // with "the" or "a" and is not the tool ("the tool will delete", "it can drop" still count).
+  let before = at - 1;
+  while (before >= 0 && adverb(tokens[before] as string)) before -= 1;
+  if (!modals.has(tokens[before] as string)) return false;
+  const subject = tokens[before - 1];
+  return subject !== undefined && kindOf(subject) === null && !selfWords.has(subject) && !doingWords.has(subject) && [tokens[before - 2], tokens[before - 3]].some((word) => word !== undefined && articles.has(word));
 }
+// Words for the call itself, which are the tool: "the operation will delete it", "the handler will delete them".
+const doingWords = new Set(["operation", "mutation", "method", "handler", "procedure", "mcp", "system", "job", "script", "request", "call", "query", "task", "process", "workflow", "pipeline", "backend", "routine", "worker"]);
+const modals = new Set(["will", "would", "can", "could", "may", "might", "should", "must"]);
+// Words that say the act is prepared or simulated, not done: "Prepare removing one record".
+const notDoneYet = new Set(["prepare", "prepares", "preparing", "simulate", "simulates", "simulating", "propose", "proposes", "proposing"]);
+/** Under a read-only mark: "Prepare removing one record" prepares, and does not remove. */
+const onlyPrepared = (tokens: string[], at: number) => notDoneYet.has(tokens[at - 1] as string) && pastOrOngoing(tokens[at] as string);
+// Words that, before an acting word, make it a thing looked at rather than done: "Aggregate send counts", "tweet queries".
+// Only a bare form, not said of anything ("A helper that emails status reports" sends), not starting a clause
+// ("Slack helper: send status to the channel" sends), and only where the word looked at ends the phrase
+// ("status updates" are sent).
+const looksAt = (tokens: string[], at: number) => {
+  const token = tokens[at] as string, next = tokens[at + 1], after = tokens[at + 2];
+  const previous = tokens[at - 1];
+  // Not where a verb starts a clause: first, after a comma or colon, or after "and", "or", "then".
+  return kindOf(token) !== "destructive" && verbs[kindOf(token) as Kind]?.includes(token) === true && previous !== undefined && !clauseMarkers.has(previous) && !joined(previous)
+    && next !== undefined && (readingHeads.has(next) || (next.length > 4 && next.endsWith("s") && kindOf(next) === "read"))
+    && (after === undefined || objectEnds.has(after));
+};
 // Things a "to" phrase can be the purpose of without the tool doing it: "best time to publish", "which letter to send".
 const purposeOf = new Set(["time", "times", "moment", "moments", "hour", "hours", "day", "days", "slot", "slots", "letter", "letters"]);
 /** "published", "compiling": a past or ongoing form, which describes rather than says what is done. */
@@ -302,6 +408,9 @@ function statedWords(all: string[], name: string[] = [], strict = false): { stat
   const namedAt = (at: number) => name.length > 0 && name.every((word, offset) => all[at + offset] === word);
   const callsItself = (at: number) => (all[at] === "call" && callTimes.has(all[at + 1] as string))
     || (callingWords.has(all[at] as string) && (namedAt(at + 1) || (all[at + 1] === "the" && namedAt(at + 2))));
+  // "Purpose: Replace whole sections": a heading before the colon is not the verb.
+  const headed = headings.has(all[0] as string) && all[1] === ",";
+  if (headed) start = 2;
   while (start < all.length && (leadIn.has(all[start] as string) || adverb(all[start] as string) || callsItself(start))) start += 1;
   // A clause on when is dropped up to the comma that closes it. One that opens the sentence with no comma
   // after it, or with a verb of its own, runs into the main clause ("If stale this tool deletes them"), so
@@ -371,7 +480,8 @@ function statedWords(all: string[], name: string[] = [], strict = false): { stat
       const next = tokens[at + 1], previous = tokens[at - 1], earlier = tokens[at - 2];
       if (compared.has(next as string) || compared.has(previous as string)) return;
       if (kind === "destructive" && inListOfChanges(tokens, at)) return;
-      if (strict && (someoneElse(tokens, at) || (previous === "to" && purposeOf.has(earlier as string)))) return;
+      if (strict && (someoneElse(tokens, at) || onlyPrepared(tokens, at) || (previous === "to" && purposeOf.has(earlier as string)))) return;
+      if (looksAt(tokens, at)) return;
       const counts = kind === "destructive" || (pastOrOngoing(token)
         ? token.endsWith("ing") && (at === firstAt || beforeDoing.has(tokens[at - 1] as string)) && next !== undefined && !objectEnds.has(next) && (kindOf(next) === null || isIn(next, nounLike))
         : !isIn(token, nounLike) || determiners.has(next as string) || clauseMarkers.has(tokens[at - 1] as string));
@@ -397,13 +507,14 @@ function statedWords(all: string[], name: string[] = [], strict = false): { stat
     if (consequence) noteMoney(token);
     const kind = kindOf(token);
     if (kind === null || kind === "read") continue;
+    if (strict && (someoneElse(tokens, index) || onlyPrepared(tokens, index))) continue;
     let before = index - 1;
     while (before >= 0 && adverb(tokens[before] as string)) before -= 1;
     const previous = tokens[before];
     const joinedOn = joined(previous) && !passedOver;
     const count = () => { stated.push("and", token); noteMoney(token); objectOf(index); };
     // A destroying word in a list of changes describes a diff ("showing added, removed and replaced fields").
-    if (kind === "destructive" && !readOpening && !inListOfChanges(tokens, index) && !(strict && someoneElse(tokens, index))) { count(); continue; }
+    if (kind === "destructive" && (!readOpening || headed) && !inListOfChanges(tokens, index) && !(strict && someoneElse(tokens, index))) { count(); continue; }
     // "Lists files, deleting those older", "by sending a sample event": an "-ing" form that
     // destroys or sends, with its object after it, is what the tool does too.
     if (pastOrOngoing(token)) {
@@ -437,7 +548,7 @@ function fromDescription(tool: ToolDefinition): { classes: CapabilityClass[]; ba
  * the purpose of a time or a letter ("best time to publish").
  */
 export function descriptionSaysItself(tool: ToolDefinition): CapabilityClass[] {
-  const { stated, money } = statedWords(openingWords(tool, { asides: false }), words(tool.name), true);
+  const { stated, money } = statedWords(openingWords(tool, { asides: false, otherTools: false }), words(tool.name), true);
   return fromWords(stated, { inName: false, moneyFrom: money }).classes;
 }
 
@@ -481,8 +592,19 @@ export function labelTool(tool: ToolDefinition): CapabilityLabel {
       // "Replace" is not: on the labelled set it was nearly always an edit ("Replace the text of one line").
       const overwrites = [...nameTokens, ...openingWords(tool)].some((word) => isIn(word, ["overwrite"]));
       const destroys = named.classes.includes("destructive") || described.includes("destructive") || argumentDestroys || broadBasis.length > 0 || broadlyDescribed || overwrites;
-      const saysOtherwise = named.classes.length > 0 || described.length > 0;
-      if (destroys || !saysOtherwise) { classes.add("destructive"); basis.push("destructiveHint: true"); }
+      // A verb the word lists leave out, for making or ending something without destroying it ("Make an AI
+      // video", `hang_up`), says otherwise too: the hint is the spec's default, not the server's statement.
+      // Only as the name's first word or the description's opening verb, and not "make sure", `make_clean`,
+      // `compose_down`, beside money or a plan (`make_payment`, "Converts the trial to a paid plan"), for a key,
+      // code or certificate (a new one may end the old), or where the description says something is lost or replaced.
+      const opening = openingWords(tool);
+      const openingVerb = opening.findIndex((word) => !leadIn.has(word));
+      const makes = (list: string[], at: number) => at >= 0 && isIn(list[at] as string, otherActs) && !endsOrUndoes.has(list[at + 1] as string);
+      const nearMoney = [...nameTokens, ...opening.slice(0, 12)].some((word) => isIn(word, moneyWords) || credentials.has(word)) || words(tool.description ?? "").some((word) => losesSomething.has(word) || kindOf(word) === "destructive");
+      const makesOrEnds = !nearMoney && (makes(nameTokens, 0) || makes(opening, openingVerb));
+      const saysOtherwise = named.classes.length > 0 || described.length > 0 || makesOrEnds;
+      if (destroys) { classes.add("destructive"); basis.push("destructiveHint: true"); }
+      else if (!saysOtherwise) { classes.add("destructive"); basis.push("destructiveHint: true, the spec's default, with nothing else saying what the tool does"); }
       else basis.push("destructiveHint: true, outweighed by what the tool says it does");
     }
     // The server says the tool does not destroy. The label follows it; a name that says

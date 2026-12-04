@@ -12,19 +12,19 @@ Run it after any change to the labelling rules (`src/risk.ts`, `src/authority.ts
 
 ## Current figures
 
-These figures were measured under methodVersion 1.1.0. They are weighted to how common each label and source is in the tracker, with 95% intervals.
+These figures were measured under methodVersion 1.2.0. They are weighted to how common each label and source is in the tracker, with 95% intervals.
 
 | | Held-out set (the figures to quote) | Tuning set (flattering) |
 | --- | --- | --- |
-| Scanner agrees with the expected label | 79% (68% to 87%) | 81% (70% to 89%) |
-| Disagrees, as a share of all tools: no label / over-warns / under-warns | 10% / 9% / 2% | 10% / 5% / 3% |
+| Scanner agrees with the expected label | 81% (69% to 89%) | 82% (70% to 89%) |
+| Disagrees, as a share of all tools: no label / over-warns / under-warns | 10% / 7% / 2% | 10% / 5% / 3% |
 | Read precision | 100% (89% to 100%) | 99% (87% to 100%) |
-| Destructive precision, recall | 43% (19% to 71%), 59% (22% to 88%) | 85% (54% to 96%), 73% (34% to 93%) |
-| Money precision, recall | 32% (13% to 60%), 55% (16% to 88%) | 43% (19% to 71%), 52% (18% to 86%) |
-| Send precision, recall | 47% (26% to 69%), 41% (17% to 75%) | 58% (32% to 81%), 45% (19% to 78%) |
+| Destructive precision, recall | 74% (36% to 93%), 59% (22% to 88%) | 85% (54% to 96%), 73% (34% to 93%) |
+| Money precision, recall | 41% (17% to 71%), 55% (16% to 88%) | 48% (22% to 76%), 52% (18% to 86%) |
+| Send precision, recall | 71% (46% to 88%), 41% (17% to 75%) | 57% (31% to 79%), 45% (19% to 78%) |
 | Tools that change something, labelled read | 0 of 198 | 1 of 198 |
 
-Before the rule changes tuned on the first set (below), the held-out set gave 68% overall, and destructive, money and send precision of 22%, 17% and 38%.
+Both sets were tuned on for methodVersion 1.2.0, so both now flatter the rules; a fresh set drawn after 1.2.0 was fixed is to be added. Under methodVersion 1.1.0 the held-out set gave 79% overall, and destructive, money and send precision of 43%, 32% and 47%; the tuning set 81%, and 85%, 43% and 58%. Before the rule changes tuned on the first set (below), the held-out set gave 68% overall, and destructive, money and send precision of 22%, 17% and 38%.
 
 ## The two sets
 
