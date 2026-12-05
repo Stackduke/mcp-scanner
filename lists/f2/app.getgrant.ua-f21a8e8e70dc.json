@@ -1,0 +1,1 @@
+{"source":"https://app.getgrant.ua/wp-json/getgrant/v1/ai/mcp","takenAt":"2026-12-05T13:47:54.169Z","methodVersion":"1.1.0","server":{"name":"GetGrant","version":"1.2.0"},"tools":[{"name":"match_grants","kind":"read","fields":{"title":"e3523dc2a2fb9e40","description":"1c2d72ae07a8b376","inputSchema":"7d451c831db15135","annotations":"d5120dd6d1520178"}}]}

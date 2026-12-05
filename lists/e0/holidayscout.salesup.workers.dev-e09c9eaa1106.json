@@ -1,0 +1,1 @@
+{"source":"https://holidayscout.salesup.workers.dev/mcp","takenAt":"2026-12-05T13:48:16.128Z","methodVersion":"1.1.0","server":{"name":"holidayscout","version":"1.0.0"},"tools":[{"name":"get_public_holidays","kind":"read","fields":{"title":"7a02610668b3b26a","description":"d5f6754e76b265e2","inputSchema":"2e4c55eeab2ebb76","annotations":"f567a4cbae5c0700"}}]}

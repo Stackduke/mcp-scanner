@@ -1,0 +1,1 @@
+{"source":"https://mcp.airefounder.com/shopper","takenAt":"2026-12-05T13:48:23.993Z","methodVersion":"1.1.0","server":{"name":"ai-refounder-shopping","version":"0.1.0"},"tools":[{"name":"search_products","kind":"read","fields":{"title":"642f4c133f0b05c8","description":"4e48ab7698ae4f29","inputSchema":"75937d6e49a5f7da","annotations":"294baf9a03fe50cb"}}]}

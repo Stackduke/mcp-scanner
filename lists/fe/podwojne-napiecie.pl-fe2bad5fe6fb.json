@@ -1,0 +1,1 @@
+{"source":"https://podwojne-napiecie.pl/mcp","takenAt":"2026-12-05T13:50:31.487Z","methodVersion":"1.1.0","server":{"name":"pl.podwojne-napiecie/articles","version":"1.0.0"},"tools":[{"name":"search_articles","kind":"read","fields":{"description":"db986ba3f9271c62","inputSchema":"2acafbaf5bfd1edb","outputSchema":"2a9dab0b4ca1e8a5","annotations":"8803fb4b4971327e"}}]}

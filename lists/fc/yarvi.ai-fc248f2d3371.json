@@ -1,0 +1,1 @@
+{"source":"https://yarvi.ai/api/mcp/scan","takenAt":"2026-12-05T13:49:08.850Z","methodVersion":"1.1.0","server":{"name":"yarvi-scan","version":"1.0.0"},"tools":[{"name":"check_store_agent_readiness","kind":"read","fields":{"title":"5bd3b2d8545ce287","description":"7e08e98045d2396b","inputSchema":"85623d1e36ad3cd5","annotations":"f36628ac76e9b031"}}]}

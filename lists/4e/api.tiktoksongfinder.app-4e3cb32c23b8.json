@@ -1,0 +1,1 @@
+{"source":"https://api.tiktoksongfinder.app/mcp","takenAt":"2026-12-05T13:47:51.295Z","methodVersion":"1.1.0","server":{"name":"tiktoksongfinder","version":"1.0.0"},"tools":[{"name":"identify_song_from_link","kind":"read","fields":{"title":"159a4130433399c6","description":"ff406d1d7e836e43","inputSchema":"a223749e3ae73041","annotations":"1ac71dab4d2219b0"}}]}

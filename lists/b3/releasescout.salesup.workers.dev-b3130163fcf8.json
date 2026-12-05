@@ -1,0 +1,1 @@
+{"source":"https://releasescout.salesup.workers.dev/mcp","takenAt":"2026-12-05T13:48:48.790Z","methodVersion":"1.1.0","server":{"name":"releasescout","version":"1.0.0"},"tools":[{"name":"get_package_releases","kind":"read","fields":{"title":"1408cf7c59e8991b","description":"c2a9a21496b83083","inputSchema":"5945022bb25974e3","annotations":"1b8f5a3f9df3dc60"}}]}

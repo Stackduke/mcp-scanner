@@ -1,0 +1,1 @@
+{"source":"https://timescout.salesup.workers.dev/mcp","takenAt":"2026-12-05T13:48:57.857Z","methodVersion":"1.1.0","server":{"name":"timescout","version":"1.0.0"},"tools":[{"name":"get_time","kind":"read","fields":{"title":"d10a39dc31ede22c","description":"0816e139dc3948a3","inputSchema":"fc3dba85f8a8a908","annotations":"9488d89a27025e48"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://healthscout.salesup.workers.dev/mcp","takenAt":"2026-12-05T13:48:15.787Z","methodVersion":"1.1.0","server":{"name":"healthscout","version":"1.0.0"},"tools":[{"name":"get_package_health","kind":"read","fields":{"title":"7685e1d46bbd2c29","description":"940dbfa76ea57655","inputSchema":"8e1b12c6112f0a2c","annotations":"70f8e3baf05b660f"}}]}

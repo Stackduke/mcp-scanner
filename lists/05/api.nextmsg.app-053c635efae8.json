@@ -1,0 +1,1 @@
+{"source":"https://api.nextmsg.app/mcp","takenAt":"2026-12-05T13:47:49.010Z","methodVersion":"1.1.0","server":{"name":"nextmsg","version":"1.0.0"},"tools":[{"name":"notify_human","kind":"send","fields":{"description":"16915f77923482a4","inputSchema":"f51568f4414c5f3d","annotations":"dbb155fa534ca228"}}]}

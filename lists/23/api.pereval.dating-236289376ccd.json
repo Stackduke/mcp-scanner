@@ -1,0 +1,1 @@
+{"source":"https://api.pereval.dating/mcp/demo","takenAt":"2026-12-05T13:47:49.572Z","methodVersion":"1.1.0","server":{"name":"pereval-demo","version":"1.0.1"},"tools":[{"name":"dating_flow_demo","kind":"read","fields":{"description":"91fa9842b310f3dc","inputSchema":"cd1a463c46d62641","annotations":"d41bf13831ff268e"}}]}

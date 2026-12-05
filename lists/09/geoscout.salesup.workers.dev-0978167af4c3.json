@@ -1,0 +1,1 @@
+{"source":"https://geoscout.salesup.workers.dev/mcp","takenAt":"2026-12-05T13:48:13.812Z","methodVersion":"1.1.0","server":{"name":"geoscout","version":"1.0.0"},"tools":[{"name":"geocode_address","kind":"read","fields":{"title":"9a4648689dd552e7","description":"20abac658e741591","inputSchema":"85c22b4e9ad488f6","annotations":"f12e5e5e9aba6725"}}]}

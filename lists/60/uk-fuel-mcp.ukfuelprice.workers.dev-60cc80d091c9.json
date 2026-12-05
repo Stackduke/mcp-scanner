@@ -1,0 +1,1 @@
+{"source":"https://uk-fuel-mcp.ukfuelprice.workers.dev/mcp","takenAt":"2026-12-05T13:48:58.982Z","methodVersion":"1.1.0","server":{"name":"uk-fuel-prices-signpost","version":"1.0.0"},"tools":[{"name":"uk_fuel_prices_offer","kind":"read","fields":{"title":"28a9b47269c9f645","description":"3a4363b5eb5de425","inputSchema":"4892ba6d803cf10f","annotations":"ae78503371695cf7"}}]}

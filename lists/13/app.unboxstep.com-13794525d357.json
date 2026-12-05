@@ -1,0 +1,1 @@
+{"source":"https://app.unboxstep.com/api/functions/mcp","takenAt":"2026-12-05T13:47:56.863Z","methodVersion":"1.1.0","server":{"name":"unboxstep","version":"1.0.0"},"tools":[{"name":"grade_manual","kind":"read","fields":{"title":"0dcb24b32d9520fc","description":"c772e68e02b41d44","inputSchema":"b8ee9d8bffae2cb4","annotations":"9ebcd85c79e01e0c"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://schemascout.salesup.workers.dev/mcp","takenAt":"2026-12-05T13:48:51.410Z","methodVersion":"1.1.0","server":{"name":"schemascout","version":"1.0.0"},"tools":[{"name":"validate_json","kind":"read","fields":{"title":"fb9671680306dbc3","description":"cf27dbda2a5d7f9e","inputSchema":"4df132447a3b57e4","annotations":"b17ac5522258e9ab"}}]}

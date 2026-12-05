@@ -1,0 +1,1 @@
+{"source":"https://ace.weavist.ai/mcp","takenAt":"2026-12-05T13:47:43.144Z","methodVersion":"1.1.0","server":{"name":"weavist-ace-site-check","version":"1.0.0"},"tools":[{"name":"check_site","kind":"read","fields":{"title":"7602baa838ca16e4","description":"d026abbec6facfc3","inputSchema":"b97aa3f01f723f78","annotations":"4bb2e6188a8df002"}}]}

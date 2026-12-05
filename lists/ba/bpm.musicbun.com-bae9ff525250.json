@@ -1,0 +1,1 @@
+{"source":"https://bpm.musicbun.com/mcp","takenAt":"2026-12-05T13:47:58.876Z","methodVersion":"1.1.0","server":{"name":"bpm-key-finder","version":"1.0.0"},"tools":[{"name":"find_bpm_and_key","kind":"read","fields":{"title":"94082880af35b884","description":"84e4470ef201e597","inputSchema":"5a4eb2f4976edcff","annotations":"ae78503371695cf7"}}]}

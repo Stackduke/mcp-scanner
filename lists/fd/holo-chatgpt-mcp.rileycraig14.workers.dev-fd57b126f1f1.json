@@ -1,0 +1,1 @@
+{"source":"https://holo-chatgpt-mcp.rileycraig14.workers.dev/mcp","takenAt":"2026-12-05T13:48:16.192Z","methodVersion":"1.1.0","server":{"name":"mcp-payability-checker","version":"1.2.1"},"tools":[{"name":"check_mcp_payability","kind":"read","fields":{"title":"390e96d81ea80a84","description":"798ab427e6c2ef70","inputSchema":"ca288aa226a207f9","outputSchema":"2ef6f0ac5d782c56"}}]}
