@@ -1,0 +1,1 @@
+{"source":"https://gearfix.io/api/mcp","takenAt":"2026-12-06T14:07:23.059Z","methodVersion":"1.1.0","server":{"name":"gearfix-discovery","version":"1.0.0"},"tools":[{"name":"find_nearby_tunes","kind":"read","fields":{"title":"89636c841a7d6ca5","description":"1143c3751b50e81d","inputSchema":"73d101b6cc052ece","annotations":"139076388a98d13d"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://api.directaccessadvisory.com/mcp","takenAt":"2026-12-06T14:07:11.383Z","methodVersion":"1.1.0","server":{"name":"fpp-clearing-bridge","version":"8.0.0"},"tools":[{"name":"balance_ledger_frame","kind":"unclear","fields":{"description":"0ead5d2687e87484","inputSchema":"54dc68a3b93b8c98"}}]}

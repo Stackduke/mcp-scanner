@@ -1,0 +1,1 @@
+{"source":"https://www.gpsnauticalcharts.com/mcp","takenAt":"2026-12-06T14:07:49.171Z","methodVersion":"1.1.0","server":{"name":"i-Boating","version":"1.0.0"},"tools":[{"name":"get_chart_url","kind":"read","fields":{"title":"e882a95c8862a8c9","description":"7a4d3d025354fa29","inputSchema":"95b04574a9d70552","outputSchema":"7e5727365cf93957","annotations":"ae64d2961c720c28"}}]}

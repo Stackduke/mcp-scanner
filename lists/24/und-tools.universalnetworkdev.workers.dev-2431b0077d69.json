@@ -1,0 +1,1 @@
+{"source":"https://und-tools.universalnetworkdev.workers.dev/mcp/mailcheck","takenAt":"2026-12-06T14:07:47.105Z","methodVersion":"1.1.0","server":{"name":"und-mail-check","version":"0.1.0"},"tools":[{"name":"check_mail_setup","kind":"read","fields":{"title":"4264b823b9fcc10f","description":"830d4812a8634fe4","inputSchema":"2367912f5bbd1580","annotations":"8d94aecf3e7cceb9"}}]}
