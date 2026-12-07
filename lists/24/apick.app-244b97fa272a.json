@@ -1,0 +1,1 @@
+{"source":"https://apick.app/mcp/google-lens-search","takenAt":"2026-12-07T16:13:56.363Z","methodVersion":"1.1.0","server":{"name":"app.apick/google-lens-search","version":"0.0.1"},"tools":[{"name":"google_lens_search","kind":"read","fields":{"title":"735b976d30496275","description":"dfb9161a3b94089e","inputSchema":"5ae608ca62eca2c2","annotations":"dc58e55a8287733e"}}]}

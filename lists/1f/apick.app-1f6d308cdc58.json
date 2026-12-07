@@ -1,0 +1,1 @@
+{"source":"https://apick.app/mcp/google-image-search","takenAt":"2026-12-07T16:13:55.363Z","methodVersion":"1.1.0","server":{"name":"app.apick/google-image-search","version":"0.0.1"},"tools":[{"name":"google_image_search","kind":"read","fields":{"title":"5b569c486190bb7b","description":"a019af87a11dbcb7","inputSchema":"caa831aa6ccfc4b8","annotations":"dc58e55a8287733e"}}]}

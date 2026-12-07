@@ -1,0 +1,1 @@
+{"source":"https://website-seo-llms-sitemap-auditor.quantforge-data.workers.dev/mcp","takenAt":"2026-12-07T16:05:55.082Z","methodVersion":"1.1.0","server":{"name":"website-seo-llms-sitemap-auditor","version":"1.0.0"},"tools":[{"name":"audit_website_seo_and_ai_readiness","kind":"read","fields":{"description":"e2911ee3fdcdb792","inputSchema":"69efc36534915988"}}]}

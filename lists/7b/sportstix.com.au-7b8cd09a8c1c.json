@@ -1,0 +1,1 @@
+{"source":"https://sportstix.com.au/hs/serverless/mcp?brand=sportstix","takenAt":"2026-12-07T16:05:48.437Z","methodVersion":"1.1.0","server":{"name":"sportstix","version":"agents-2026-12-07c"},"tools":[{"name":"search_events","kind":"read","fields":{"title":"a23ce6844ddd3e65","description":"2e152bba22bd5c57","inputSchema":"c5cc2aedda8b0950","annotations":"6b8578981872c85a"}}]}

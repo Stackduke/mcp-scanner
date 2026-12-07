@@ -1,0 +1,1 @@
+{"source":"https://apick.app/mcp/check-phone-valid","takenAt":"2026-12-07T16:13:42.214Z","methodVersion":"1.1.0","server":{"name":"app.apick/check-phone-valid","version":"0.0.1"},"tools":[{"name":"check_phone_valid","kind":"read","fields":{"title":"d3c0a11cfe2397fd","description":"af8c613d741eb8bd","inputSchema":"9a88fe37ee7f8f4b","annotations":"dc58e55a8287733e"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://openfda-recall-snapshots.quantforge-data.workers.dev/mcp","takenAt":"2026-12-07T16:05:40.880Z","methodVersion":"1.1.0","server":{"name":"openfda-recall-enforcement-feed","version":"1.0.0"},"tools":[{"name":"get_openfda_recall_enforcement_feed","kind":"read","fields":{"description":"675cbf2eccfb0003","inputSchema":"f4cf6adf26b68727"}}]}

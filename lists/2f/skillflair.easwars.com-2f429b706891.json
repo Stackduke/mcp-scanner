@@ -1,0 +1,1 @@
+{"source":"https://skillflair.easwars.com/api/mcp","takenAt":"2026-12-07T16:05:47.737Z","methodVersion":"1.1.0","server":{"name":"skillflair","version":"0.1.0"},"tools":[{"name":"get_current_slop","kind":"read","fields":{"title":"26c848f060d7b57e","description":"50a09a5f7d567c8c","inputSchema":"c9e5a84cb79fd07d","annotations":"963dfea507aa19e1"}}]}

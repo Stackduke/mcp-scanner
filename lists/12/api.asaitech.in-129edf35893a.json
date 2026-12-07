@@ -1,0 +1,1 @@
+{"source":"https://api.asaitech.in/mcp","takenAt":"2026-12-07T16:05:06.900Z","methodVersion":"1.1.0","server":{"name":"asai-jobs","version":"1.1.0"},"tools":[{"name":"search_jobs","kind":"read","fields":{"title":"ef3d556b2992bde1","description":"5a126a7cf64216cc","inputSchema":"f5bf023fca273b00","annotations":"5166f453f80072f1"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://federal-register-snapshots.quantforge-data.workers.dev/mcp","takenAt":"2026-12-07T16:05:21.575Z","methodVersion":"1.1.0","server":{"name":"us-federal-register-rules-feed","version":"1.0.0"},"tools":[{"name":"get_us_federal_register_rules_feed","kind":"write","fields":{"description":"2150201f20cbaca9","inputSchema":"49063944edf5ca45"}}]}
