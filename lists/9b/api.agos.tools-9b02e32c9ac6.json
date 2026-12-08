@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/eu-ppwr-packaging","takenAt":"2026-12-08T16:08:43.615Z","methodVersion":"1.1.0","server":{"name":"tools.agos/eu-ppwr-packaging","version":"1.0.0"},"tools":[{"name":"audit_eu_ppwr_epr","kind":"read","fields":{"title":"5cfc1160ceec97ff","description":"6d85f248a49ce133","inputSchema":"99f64e97e5dd734e","annotations":"461c740b05709ab0"}}]}

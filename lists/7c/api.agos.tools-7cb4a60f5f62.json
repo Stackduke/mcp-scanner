@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/fec-validator","takenAt":"2026-12-08T16:08:53.727Z","methodVersion":"1.1.0","server":{"name":"tools.agos/fec-validator","version":"1.0.0"},"tools":[{"name":"validate_fr_fec","kind":"read","fields":{"title":"c7780de832ad9425","description":"d994ad8c0a2b568e","inputSchema":"016d5f4433753f7a","annotations":"461c740b05709ab0"}}]}

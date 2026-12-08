@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/fatturapa","takenAt":"2026-12-08T16:08:52.596Z","methodVersion":"1.1.0","server":{"name":"tools.agos/fatturapa","version":"1.0.0"},"tools":[{"name":"validate_it_fatturapa","kind":"read","fields":{"title":"9d6cbee30c5357be","description":"d4be1b22743263e2","inputSchema":"24d31e5920e9b345","annotations":"461c740b05709ab0"}}]}

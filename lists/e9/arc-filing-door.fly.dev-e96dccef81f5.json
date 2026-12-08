@@ -1,0 +1,1 @@
+{"source":"https://arc-filing-door.fly.dev/mcp","takenAt":"2026-12-08T16:03:30.494Z","methodVersion":"1.1.0","server":{"name":"arc-filing-door","version":"1.0.0"},"tools":[{"name":"file_case","kind":"write","fields":{"title":"c1e3545f22815e4f","description":"2eff28a064349d6b","inputSchema":"7ccefd841d205fd9","outputSchema":"b8908c2e1638733c","annotations":"dcaac5a4c621d25a"}}]}

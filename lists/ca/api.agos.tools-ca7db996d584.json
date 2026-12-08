@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/sbom-cra","takenAt":"2026-12-08T16:08:58.676Z","methodVersion":"1.1.0","server":{"name":"tools.agos/sbom-cra","version":"1.0.0"},"tools":[{"name":"audit_eu_cra_sbom","kind":"read","fields":{"title":"7385ab9f9f723acc","description":"c65ec262cfe788fe","inputSchema":"837f79bc0ce39cd6","annotations":"461c740b05709ab0"}}]}

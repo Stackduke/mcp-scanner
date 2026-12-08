@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/eudr-geojson","takenAt":"2026-12-08T16:08:50.995Z","methodVersion":"1.1.0","server":{"name":"tools.agos/eudr-geojson","version":"1.0.0"},"tools":[{"name":"validate_eudr_geojson","kind":"read","fields":{"title":"1611ab261ef94492","description":"10e9ae0fed7e8adf","inputSchema":"394ee116d1253732","annotations":"461c740b05709ab0"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/dora-roi","takenAt":"2026-12-08T16:08:10.241Z","methodVersion":"1.1.0","server":{"name":"tools.agos/dora-roi","version":"1.0.0"},"tools":[{"name":"audit_eu_dora_roi","kind":"read","fields":{"title":"f7f8b7683cae1c0f","description":"ba88d0982be9b56b","inputSchema":"ad8b647d9c91c1af","annotations":"461c740b05709ab0"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/eu-battery-passport","takenAt":"2026-12-08T16:08:24.872Z","methodVersion":"1.1.0","server":{"name":"tools.agos/eu-battery-passport","version":"1.0.0"},"tools":[{"name":"audit_eu_battery_dpp","kind":"read","fields":{"title":"4d04a644fd4067da","description":"430af67594dd9c4f","inputSchema":"414a60520f36f9ee","annotations":"461c740b05709ab0"}}]}

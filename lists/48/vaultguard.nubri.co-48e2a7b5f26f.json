@@ -1,0 +1,1 @@
+{"source":"https://vaultguard.nubri.co/mcp","takenAt":"2026-12-08T16:04:06.346Z","methodVersion":"1.1.0","server":{"name":"vaultguard","version":"1.0.0"},"tools":[{"name":"check_security_headers","kind":"read","fields":{"title":"c51841f13d0f491a","description":"b58e3943829c3536","inputSchema":"5db208c43411e0da","annotations":"22b8201c559508c4"}}]}

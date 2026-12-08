@@ -1,0 +1,1 @@
+{"source":"https://vatnumberapi.com/mcp","takenAt":"2026-12-08T16:04:06.220Z","methodVersion":"1.1.0","server":{"name":"vatnumberapi","version":"1.0.0"},"tools":[{"name":"check_vat","kind":"read","fields":{"title":"adf3aab2416b1829","description":"f383585b80eda65c","inputSchema":"9536340620f5e758","annotations":"dc58e55a8287733e"}}]}

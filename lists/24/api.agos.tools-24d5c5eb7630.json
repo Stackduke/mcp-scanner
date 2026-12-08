@@ -1,0 +1,1 @@
+{"source":"https://api.agos.tools/mcp/eu-cbam","takenAt":"2026-12-08T16:08:33.629Z","methodVersion":"1.1.0","server":{"name":"tools.agos/eu-cbam","version":"1.0.0"},"tools":[{"name":"calculate_eu_cbam","kind":"read","fields":{"title":"3dd63ec95fa961f7","description":"4c3e20bdcf9edd87","inputSchema":"edb69c3ac5217946","annotations":"461c740b05709ab0"}}]}
