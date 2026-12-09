@@ -1,0 +1,1 @@
+{"source":"https://coord.taifoon.dev/mcp?agent=x402:ac29fd7809f5","takenAt":"2026-12-09T18:17:05.021Z","methodVersion":"1.1.0","server":{"name":"event-log-proof-log-proof","version":"1.0.0"},"tools":[{"name":"data_chain_read","kind":"write","fields":{"title":"fcdd71e011619296","description":"9f8b5249046659d7","inputSchema":"053aade395937b5c","annotations":"2241c246285605f3"}}]}

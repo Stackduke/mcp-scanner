@@ -1,0 +1,1 @@
+{"source":"https://alpery-mcp-gateway.hojicha39.workers.dev/mcp/audio-master","takenAt":"2026-12-09T18:15:25.013Z","methodVersion":"1.1.0","server":{"name":"alpery-audio-loudness-master-mcp","version":"1.0.0"},"tools":[{"name":"master_audio_loudness","kind":"write","fields":{"description":"e582031052416ce8","inputSchema":"708d69854f061d81","annotations":"ce66fc59057ce651"}}]}

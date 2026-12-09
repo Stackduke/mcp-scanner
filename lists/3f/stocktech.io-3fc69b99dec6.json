@@ -1,0 +1,1 @@
+{"source":"https://stocktech.io/mcp","takenAt":"2026-12-09T18:15:38.804Z","methodVersion":"1.1.0","server":{"name":"stocktech","version":"0.1.0"},"tools":[{"name":"ask","kind":"read","fields":{"description":"cf3e0f09486b841f","inputSchema":"d07365971d0348ff"}},{"name":"market_summary","kind":"unclear","fields":{"description":"9ea55907b768870d","inputSchema":"efddc7bd8bbcef73"}}]}

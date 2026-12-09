@@ -1,0 +1,1 @@
+{"source":"https://agent-voice-production.up.railway.app/mcp","takenAt":"2026-12-09T18:15:24.300Z","methodVersion":"1.1.0","server":{"name":"agent-voice","version":"1.0.0"},"tools":[{"name":"tts","kind":"read","fields":{"title":"b8bd50bf23c70a6e","description":"09ac7a671295babb","inputSchema":"c19dbed4a4a6e62c","annotations":"9bedd1194137a0bb"}}]}

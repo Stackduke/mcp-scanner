@@ -1,0 +1,1 @@
+{"source":"https://mcp.pyrpc.com/mcp","takenAt":"2026-12-09T18:16:02.816Z","methodVersion":"1.1.0","server":{"name":"pyrpc-docs","version":"0.1.0"},"tools":[{"name":"get_doc","kind":"read","fields":{"description":"e55c088f65f59354","inputSchema":"17a0d3be69730702"}},{"name":"search_docs","kind":"read","fields":{"description":"a99fea647bd4801f","inputSchema":"f14826c9ec3304c7"}}]}

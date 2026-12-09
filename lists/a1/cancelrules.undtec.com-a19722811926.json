@@ -1,0 +1,1 @@
+{"source":"https://cancelrules.undtec.com/mcp","takenAt":"2026-12-09T18:15:27.912Z","methodVersion":"1.1.0","server":{"name":"undtec-cancelrules","version":"1.0.0"},"tools":[{"name":"get_cancellation_rules","kind":"read","fields":{"title":"de3769c73b1ee713","description":"33128e62a92dc123","inputSchema":"6652fd25174545ab","annotations":"1290039cd44c6298"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://digitalbusinessportal.com/mcp/fmcsa","takenAt":"2026-12-09T18:17:13.743Z","methodVersion":"1.1.0","server":{"name":"fmcsa-carrier-check","version":"1.0.0"},"tools":[{"name":"check_fmcsa_carrier","kind":"write","fields":{"title":"064aba9426c1dee5","description":"eab29625d01ab6f6","inputSchema":"e52c751eb2d70a8b","annotations":"52c6b0e5944ad2fc"}}]}

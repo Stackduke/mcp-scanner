@@ -1,0 +1,1 @@
+{"source":"https://api.gewu-quote.workers.dev/v1/mcp","takenAt":"2026-12-09T18:15:25.631Z","methodVersion":"1.1.0","server":{"name":"gewu-quote","version":"1.2.0"},"tools":[{"name":"quote","kind":"unclear","fields":{"title":"3d39c4d6e15e2620","description":"9ca296771bbe0e54","inputSchema":"c4ef8d1abc749f5a"}}]}

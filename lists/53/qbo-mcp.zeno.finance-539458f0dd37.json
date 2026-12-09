@@ -1,0 +1,1 @@
+{"source":"https://qbo-mcp.zeno.finance/mcp","takenAt":"2026-12-09T18:15:36.921Z","methodVersion":"1.1.0","server":{"name":"qbo-converter-mcp","version":"1.0.0"},"tools":[{"name":"convert_csv_to_qbo","kind":"read","fields":{"title":"ac0d49843066f2c8","description":"2cf4ce752cf7e33d","inputSchema":"80a7c9b18b5aa43d","annotations":"461c740b05709ab0"}}]}

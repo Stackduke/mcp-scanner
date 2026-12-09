@@ -1,0 +1,1 @@
+{"source":"https://alpery-mcp-gateway.hojicha39.workers.dev/mcp/subtitle-qc","takenAt":"2026-12-09T18:17:16.547Z","methodVersion":"1.1.0","server":{"name":"alpery-subtitle-qc-burnin-mcp","version":"1.0.0"},"tools":[{"name":"qc_repair_burnin_subtitles","kind":"write","fields":{"description":"54c5bae5d0a48eb6","inputSchema":"e49bcd1547963b8a","annotations":"2e8f4ccc80119e7f"}}]}

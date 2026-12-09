@@ -1,0 +1,1 @@
+{"source":"https://lex.audio/api/mcp","takenAt":"2026-12-09T18:15:31.919Z","methodVersion":"1.1.0","server":{"name":"lex-sampler","version":"0.1.0"},"tools":[{"name":"request_sample","kind":"write","fields":{"title":"7eafa717814ee3ba","description":"5c96003e284fb469","inputSchema":"13a0f7bd72c80e48","annotations":"9c2abca3b6471d72"}}]}

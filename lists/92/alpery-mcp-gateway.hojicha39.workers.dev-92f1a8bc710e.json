@@ -1,0 +1,1 @@
+{"source":"https://alpery-mcp-gateway.hojicha39.workers.dev/mcp/idx-ojk","takenAt":"2026-12-09T18:16:55.357Z","methodVersion":"1.1.0","server":{"name":"alpery-idx-ojk-disclosures-mcp","version":"1.0.0"},"tools":[{"name":"query_idx_ojk_disclosures","kind":"read","fields":{"description":"1672cf89639ff6b0","inputSchema":"803a5c7df2c4c6ef","annotations":"693613ec4d95c6d4"}}]}

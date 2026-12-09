@@ -1,0 +1,1 @@
+{"source":"https://api.sovereignsalesswarm.de/mcp/public","takenAt":"2026-12-09T18:15:26.261Z","methodVersion":"1.1.0","server":{"name":"sovsales-radar-public","version":"1.1.0"},"tools":[{"name":"search_public_tenders","kind":"read","fields":{"title":"86015e5dbc0b7658","description":"20deac93de7f47c9","inputSchema":"4ff9ac4da4cc88c1","annotations":"dd78f9fbb820b2b1"}}]}

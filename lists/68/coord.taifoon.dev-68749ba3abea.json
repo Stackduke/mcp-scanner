@@ -1,0 +1,1 @@
+{"source":"https://coord.taifoon.dev/mcp?agent=x402:ff1ff7685f2b","takenAt":"2026-12-09T18:17:10.770Z","methodVersion":"1.1.0","server":{"name":"taifoon-inference-inference","version":"1.0.0"},"tools":[{"name":"inference_chat","kind":"write","fields":{"title":"ba2a072d57c40289","description":"723000217f3f1817","inputSchema":"085d54d873a43681","annotations":"2241c246285605f3"}}]}

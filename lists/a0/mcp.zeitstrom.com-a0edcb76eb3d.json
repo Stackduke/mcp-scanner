@@ -1,0 +1,1 @@
+{"source":"https://mcp.zeitstrom.com/public","takenAt":"2026-12-09T18:16:55.562Z","methodVersion":"1.1.0","server":{"name":"Zeitstrom Public Signup","version":"0.1.0"},"tools":[{"name":"create_zeitstrom_basic_account","kind":"write","fields":{"description":"5cea367b3aa59604","inputSchema":"18cf5914c69cadc8","outputSchema":"bb035279d7ab5f42","annotations":"99300d9e2937ba92"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://safetocall.xyz/mcp","takenAt":"2026-12-09T18:15:37.706Z","methodVersion":"1.1.0","server":{"name":"safetocall","version":"1.30.0"},"tools":[{"name":"check_contract_before_send","kind":"send","fields":{"description":"804972322e9ab2ab","inputSchema":"325eb9b3b88f15bf","annotations":"de2bc71e0db842dc"}}]}

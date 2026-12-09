@@ -1,0 +1,1 @@
+{"source":"https://coord.taifoon.dev/mcp?agent=x402:257b0419c627","takenAt":"2026-12-09T18:16:55.112Z","methodVersion":"1.1.0","server":{"name":"transaction-proof-tx-proof","version":"1.0.0"},"tools":[{"name":"data_chain_read","kind":"write","fields":{"title":"043494c1dd7e426e","description":"9831ce69134d3bfd","inputSchema":"053aade395937b5c","annotations":"2241c246285605f3"}}]}

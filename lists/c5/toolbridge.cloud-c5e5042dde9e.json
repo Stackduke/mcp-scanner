@@ -1,0 +1,1 @@
+{"source":"https://toolbridge.cloud/v1/public/mcp-check/mcp","takenAt":"2026-12-09T18:15:39.255Z","methodVersion":"1.1.0","server":{"name":"mcp-connector-check","version":"1.0.0"},"tools":[{"name":"check_mcp_connector","kind":"read","fields":{"title":"5a619748928709dc","description":"e4db3534524ae7b2","inputSchema":"1d661a926004a5f9","annotations":"f735cad6da1bb9ac"}}]}
