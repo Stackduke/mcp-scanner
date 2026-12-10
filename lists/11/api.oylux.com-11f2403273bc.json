@@ -1,0 +1,1 @@
+{"source":"https://api.oylux.com/mcp","takenAt":"2026-12-10T20:22:42.903Z","methodVersion":"1.1.0","server":{"name":"oylux-mcp","version":"2.0.0"},"tools":[{"name":"search_luxury_catalog","kind":"read","fields":{"description":"2f2b31d7711b7f14","inputSchema":"dcc68d5a687611b8"}}]}

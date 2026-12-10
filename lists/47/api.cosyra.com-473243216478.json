@@ -1,0 +1,1 @@
+{"source":"https://api.cosyra.com/mcp","takenAt":"2026-12-10T20:22:38.740Z","methodVersion":"1.1.0","server":{"name":"cosyra","version":"1.0.0"},"tools":[{"name":"continue_in_cosyra","kind":"write","fields":{"description":"da11c32fae0e17b3","inputSchema":"7d7c9ab82a3bc562","outputSchema":"ec61e6d622dafa3d","annotations":"d3d91b337f200a41"}}]}
