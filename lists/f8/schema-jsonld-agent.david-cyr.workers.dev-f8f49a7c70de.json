@@ -1,0 +1,1 @@
+{"source":"https://schema-jsonld-agent.david-cyr.workers.dev/mcp","takenAt":"2026-12-11T21:26:38.096Z","methodVersion":"1.1.0","server":{"name":"schema-jsonld-agent","version":"0.1.0"},"tools":[{"name":"run","kind":"write","fields":{"description":"675e21f17d4e9be7","inputSchema":"b0547fa506a00d99","annotations":"44136fa355b3678a"}}]}

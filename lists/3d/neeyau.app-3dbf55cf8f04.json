@@ -1,0 +1,1 @@
+{"source":"https://neeyau.app/mcp/namecheck","takenAt":"2026-12-11T21:29:34.297Z","methodVersion":"1.1.0","server":{"name":"namecheck","version":"1.0.0"},"tools":[{"name":"check_name","kind":"read","fields":{"description":"4e4dfaadebb0fec5","inputSchema":"d6427be8ca6b878c","annotations":"30e3f4123e63fab9"}}]}

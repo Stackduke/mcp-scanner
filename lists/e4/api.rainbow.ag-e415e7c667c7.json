@@ -1,0 +1,1 @@
+{"source":"https://api.rainbow.ag/api/mcp","takenAt":"2026-12-11T21:26:09.315Z","methodVersion":"1.1.0","server":{"name":"ag.rainbow/swap","version":"1.0.0"},"tools":[{"name":"get_best_route","kind":"read","fields":{"title":"21acbbee67b926ab","description":"2125c34fcdae8a56","inputSchema":"ffe21fd4669c8583","outputSchema":"edf5d3f286c9a4ca","annotations":"8803fb4b4971327e"}}]}

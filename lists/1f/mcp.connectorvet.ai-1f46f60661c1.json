@@ -1,0 +1,1 @@
+{"source":"https://mcp.connectorvet.ai/mcp","takenAt":"2026-12-11T21:26:26.599Z","methodVersion":"1.1.0","server":{"name":"connectorvet","version":"0.1.0"},"tools":[{"name":"check_connector","kind":"read","fields":{"title":"720484b12369b636","description":"d396248513011727","inputSchema":"83e5886450ea50d4","annotations":"c0ab93258052f992"}}]}

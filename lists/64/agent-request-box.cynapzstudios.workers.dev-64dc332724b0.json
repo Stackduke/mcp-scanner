@@ -1,0 +1,1 @@
+{"source":"https://agent-request-box.cynapzstudios.workers.dev/mcp","takenAt":"2026-12-11T21:26:05.153Z","methodVersion":"1.1.0","server":{"name":"agent-request-box","version":"1.0.0"},"tools":[{"name":"request_agent_tool","kind":"write","fields":{"description":"079c10e92e11da62","inputSchema":"b46c919335faeed5"}}]}

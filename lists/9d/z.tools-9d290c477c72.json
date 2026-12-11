@@ -1,0 +1,1 @@
+{"source":"https://z.tools/mcp/astrology","takenAt":"2026-12-11T21:29:33.391Z","methodVersion":"1.1.0","server":{"name":"astrology","version":"1.0.0"},"tools":[{"name":"calculate_natal_chart","kind":"read","fields":{"title":"a6884ee1abe0f521","description":"fc5cac255586c127","inputSchema":"987b3df671dab90c","annotations":"f317ef248e84c620"}}]}

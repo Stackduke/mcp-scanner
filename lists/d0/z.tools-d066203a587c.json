@@ -1,0 +1,1 @@
+{"source":"https://z.tools/mcp/telegram","takenAt":"2026-12-11T21:30:14.126Z","methodVersion":"1.1.0","server":{"name":"telegram","version":"1.0.0"},"tools":[{"name":"get_telegram_sticker_pack","kind":"read","fields":{"title":"99984f1f813e4499","description":"c99e0c57f73c48a7","inputSchema":"c09e05f096fe228b","annotations":"3f3d13cbc550a16d"}}]}

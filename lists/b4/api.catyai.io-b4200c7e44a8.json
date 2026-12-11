@@ -1,0 +1,1 @@
+{"source":"https://api.catyai.io/api/mcp","takenAt":"2026-12-11T21:26:07.611Z","methodVersion":"1.1.0","server":{"name":"catyai-mcp","version":"0.1.0"},"tools":[{"name":"caty_affiliate_catalog","kind":"read","fields":{"title":"3acf0470b838a1cc","description":"7eb4482712a5194e","inputSchema":"6ad4e83bc8a78f9c","annotations":"139076388a98d13d"}}]}
