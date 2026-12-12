@@ -1,0 +1,1 @@
+{"source":"https://api.truthsignal.io/mcp","takenAt":"2026-12-12T20:12:49.824Z","methodVersion":"1.1.0","server":{"name":"truthsignal","version":"1.0.0"},"tools":[{"name":"sample_posts","kind":"read","fields":{"title":"27fa69bc63e909a4","description":"99d88eac1b73715c","inputSchema":"93ab7499dc3c616f","outputSchema":"3f11bb3b3bdd475f","annotations":"b85f31ecc2581a2a"}}]}

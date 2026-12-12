@@ -1,0 +1,1 @@
+{"source":"https://www.actionplane.ai/mcp","takenAt":"2026-12-12T20:13:24.516Z","methodVersion":"1.1.0","server":{"name":"actionplane-mcp","version":"1.0.0+e86f0b87a60a284c1e8659ea2f1014cb92b0a275"},"tools":[{"name":"actionplane_analyze_action","kind":"write","fields":{"description":"ab8eec964c97f15b","inputSchema":"bc76668cffb74ee7"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://tariffchart.com/mcp","takenAt":"2026-12-12T20:13:21.744Z","methodVersion":"1.1.0","server":{"name":"tariffchart-mcp","version":"1.0.0"},"tools":[{"name":"lookup_hts_tariff","kind":"read","fields":{"description":"427cdd5a1c08bc3e","inputSchema":"893de3d28a9767f6","annotations":"ae78503371695cf7"}}]}

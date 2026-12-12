@@ -1,0 +1,1 @@
+{"source":"https://stack.omnilert.tech/mcp","takenAt":"2026-12-12T20:13:20.693Z","methodVersion":"1.1.0","server":{"name":"omnilert-stack-audit-api","version":"1.0.0"},"tools":[{"name":"audit_tech_stack","kind":"read","fields":{"description":"078a3e41c7cb2ed5","inputSchema":"7603e6c0349ff867"}}]}

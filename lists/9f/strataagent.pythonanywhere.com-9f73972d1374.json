@@ -1,0 +1,1 @@
+{"source":"https://strataagent.pythonanywhere.com/mcp/papers","takenAt":"2026-12-12T20:16:50.545Z","methodVersion":"1.1.0","server":{"name":"strata-papers","version":"1.0.0"},"tools":[{"name":"search_papers","kind":"read","fields":{"description":"e517d639c5637943","inputSchema":"f58ea21b58a0a55d"}}]}
