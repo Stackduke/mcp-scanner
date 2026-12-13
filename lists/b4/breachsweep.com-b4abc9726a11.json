@@ -1,0 +1,1 @@
+{"source":"https://breachsweep.com/api/mcp","takenAt":"2026-12-13T19:40:48.165Z","methodVersion":"1.1.0","server":{"name":"breachsweep-mcp","version":"1.0.1"},"tools":[{"name":"scan_ai_saas_security","kind":"read","fields":{"title":"f3e5225418a835fe","description":"ca37ea5df1be266a","inputSchema":"4b8a5993cc4ae2cc","annotations":"dc58e55a8287733e"}}]}

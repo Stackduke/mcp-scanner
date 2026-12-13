@@ -1,0 +1,1 @@
+{"source":"https://cachecheck.setta-ai.com/mcp","takenAt":"2026-12-13T19:40:48.429Z","methodVersion":"1.1.0","server":{"name":"prompt-cache-check","version":"0.1.0"},"tools":[{"name":"diagnose_prompt_cache_miss","kind":"read","fields":{"title":"1a9ebcce7144fe0e","description":"7ffbf757e69d30a1","inputSchema":"7f3e6013e288d17a","annotations":"cc5bc1c50ca73800"}}]}

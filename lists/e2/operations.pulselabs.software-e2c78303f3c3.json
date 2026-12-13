@@ -1,0 +1,1 @@
+{"source":"https://operations.pulselabs.software/api/extensions/slidespark","takenAt":"2026-12-13T19:46:28.127Z","methodVersion":"1.1.0","server":{"name":"slidespark","version":"1.0.0"},"tools":[{"name":"plan_deck_timing","kind":"read","fields":{"title":"5a4298ab103b93b5","description":"a527ffe1f62f4725","inputSchema":"36f3fd961fd2990c","annotations":"20518eb178870539"}}]}

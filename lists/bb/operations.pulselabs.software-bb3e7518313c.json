@@ -1,0 +1,1 @@
+{"source":"https://operations.pulselabs.software/api/extensions/vidbrain","takenAt":"2026-12-13T19:46:29.532Z","methodVersion":"1.1.0","server":{"name":"vidbrain","version":"1.0.0"},"tools":[{"name":"find_transcript_quotes","kind":"read","fields":{"title":"7478c7b386a6f534","description":"5cc6adba70fdb1ad","inputSchema":"1eec4c824d75df63","annotations":"b132ce17de1b1ea2"}}]}

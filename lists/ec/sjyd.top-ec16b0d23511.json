@@ -1,0 +1,1 @@
+{"source":"https://sjyd.top/mcp","takenAt":"2026-12-13T19:41:20.698Z","methodVersion":"1.1.0","server":{"name":"瞬間移動 Pro","version":"1.0.0"},"tools":[{"name":"fetch_page","kind":"read","fields":{"description":"cfd79537617f4176","inputSchema":"2b43da8374473798"}},{"name":"list_exits","kind":"read","fields":{"description":"ebae52865c2de8db","inputSchema":"99334726611ccf58"}}]}

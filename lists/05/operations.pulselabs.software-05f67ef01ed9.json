@@ -1,0 +1,1 @@
+{"source":"https://operations.pulselabs.software/api/extensions/answerquill","takenAt":"2026-12-13T19:45:34.138Z","methodVersion":"1.1.0","server":{"name":"answerquill","version":"1.0.0"},"tools":[{"name":"audit_source_coverage","kind":"read","fields":{"title":"4877d11b788ab875","description":"1c7fe72be5d1c39a","inputSchema":"39871cc7d23c9e89","annotations":"3f2060eb3715ffa2"}}]}

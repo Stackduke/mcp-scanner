@@ -1,0 +1,1 @@
+{"source":"https://strataagent.pythonanywhere.com/mcp/changes","takenAt":"2026-12-13T19:45:54.402Z","methodVersion":"1.1.0","server":{"name":"strata-authority-changes","version":"1.0.0"},"tools":[{"name":"get_authority_changes","kind":"read","fields":{"description":"12da16fa1f78dfaf","inputSchema":"c8a1ac469a826ea3"}}]}

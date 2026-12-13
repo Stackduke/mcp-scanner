@@ -1,0 +1,1 @@
+{"source":"https://operations.pulselabs.software/api/extensions/roundsigned","takenAt":"2026-12-13T19:46:24.607Z","methodVersion":"1.1.0","server":{"name":"roundsigned","version":"1.0.0"},"tools":[{"name":"plan_card_handoff","kind":"read","fields":{"title":"66ad8aea4dded26c","description":"263b10b717debde4","inputSchema":"979172d4a23eed0c","annotations":"4abdd24ed480206b"}}]}

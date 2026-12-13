@@ -1,0 +1,1 @@
+{"source":"https://fpga-testbench-api-129638154264.asia-northeast1.run.app/mcp","takenAt":"2026-12-13T19:40:57.134Z","methodVersion":"1.1.0","server":{"name":"cybertribe-fpga-testbench","version":"1.0.0"},"tools":[{"name":"run_testbench","kind":"write","fields":{"description":"13ba4294cf7cdf45","inputSchema":"164abdfadbe60591"}}]}

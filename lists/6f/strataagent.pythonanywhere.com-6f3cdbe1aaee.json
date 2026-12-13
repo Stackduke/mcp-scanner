@@ -1,0 +1,1 @@
+{"source":"https://strataagent.pythonanywhere.com/mcp/wallet","takenAt":"2026-12-13T19:46:24.163Z","methodVersion":"1.1.0","server":{"name":"strata-wallet","version":"1.0.0"},"tools":[{"name":"get_solana_wallet_portfolio","kind":"read","fields":{"description":"91f2c941562135b1","inputSchema":"e133a2cc6844ad08"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://strataagent.pythonanywhere.com/mcp/wiki","takenAt":"2026-12-13T19:46:27.942Z","methodVersion":"1.1.0","server":{"name":"strata-wiki","version":"1.0.0"},"tools":[{"name":"lookup_wikipedia","kind":"read","fields":{"description":"566aaa7e0c747fe7","inputSchema":"13029922f4462dbb"}}]}

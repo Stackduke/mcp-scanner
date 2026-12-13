@@ -1,0 +1,1 @@
+{"source":"https://quantumscan.io/api/mcp","takenAt":"2026-12-13T19:44:04.355Z","methodVersion":"1.1.0","server":{"name":"quantumscan","version":"1.0.0"},"tools":[{"name":"verify_document","kind":"read","fields":{"title":"b74a7f072541982e","description":"94edba7c45734275","inputSchema":"d70d42d491645e08","annotations":"9bedd1194137a0bb"}}]}

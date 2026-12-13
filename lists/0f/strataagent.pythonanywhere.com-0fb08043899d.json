@@ -1,0 +1,1 @@
+{"source":"https://strataagent.pythonanywhere.com/mcp/trending","takenAt":"2026-12-13T19:46:16.016Z","methodVersion":"1.1.0","server":{"name":"strata-trending","version":"1.0.0"},"tools":[{"name":"get_solana_trending_tokens","kind":"read","fields":{"description":"c5c8791fe9d1ab07","inputSchema":"9741e8886b6a86a3"}}]}
