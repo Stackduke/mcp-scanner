@@ -1,0 +1,1 @@
+{"source":"https://x402-spend-guard.la-maschinerie.de/mcp","takenAt":"2026-12-14T21:37:47.138Z","methodVersion":"1.1.0","server":{"name":"de.la-maschinerie/x402-spend-guard","version":"0.1.0"},"tools":[{"name":"check_payment_target","kind":"read","fields":{"description":"5465de35762dd421","inputSchema":"7cd24f209b7c3773","annotations":"4763671f34bf41e2"}}]}

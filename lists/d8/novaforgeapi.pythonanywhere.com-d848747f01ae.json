@@ -1,0 +1,1 @@
+{"source":"https://novaforgeapi.pythonanywhere.com/mcp/json-markdown","takenAt":"2026-12-14T21:41:03.682Z","methodVersion":"1.1.0","server":{"name":"novaforge-json-to-markdown","version":"1.0.0"},"tools":[{"name":"json_to_markdown","kind":"read","fields":{"description":"e897db733953a7a7","inputSchema":"caa92f8a1fd849a6","annotations":"8803fb4b4971327e"}}]}

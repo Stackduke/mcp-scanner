@@ -1,0 +1,1 @@
+{"source":"https://novaforgeapi.pythonanywhere.com/mcp/payload-hash","takenAt":"2026-12-14T21:41:36.861Z","methodVersion":"1.1.0","server":{"name":"novaforge-payload-fingerprint","version":"1.0.0"},"tools":[{"name":"payload_fingerprint","kind":"read","fields":{"description":"6c4350979e99789b","inputSchema":"cb574fd15ffdb28f","annotations":"8803fb4b4971327e"}}]}

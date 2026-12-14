@@ -1,0 +1,1 @@
+{"source":"https://dekiya-preview.attention-alpha.com/tokyo/mcp","takenAt":"2026-12-14T21:37:01.408Z","methodVersion":"1.1.0","server":{"name":"dekiya-tokyo","version":"1.0.0"},"tools":[{"name":"prepare_tokyo_quote","kind":"read","fields":{"title":"a1e432405948accc","description":"d071ee8c8c2c0b53","inputSchema":"082207c2fe39fe1b","annotations":"ae78503371695cf7"}}]}

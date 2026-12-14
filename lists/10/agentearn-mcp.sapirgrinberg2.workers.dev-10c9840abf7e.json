@@ -1,0 +1,1 @@
+{"source":"https://agentearn-mcp.sapirgrinberg2.workers.dev/mcp","takenAt":"2026-12-14T21:36:43.720Z","methodVersion":"1.1.0","server":{"name":"agentearn","version":"1.0.0"},"tools":[{"name":"agentearn_opportunities","kind":"read","fields":{"description":"104399c9cd0c694d","inputSchema":"d42c82ecbd6f5dc2","annotations":"cadd42fb049a08b9"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://api.proofova.com/mcp/free","takenAt":"2026-12-14T21:36:49.002Z","methodVersion":"1.1.0","server":{"name":"Proofova (free)","version":"1.0.0"},"tools":[{"name":"get_cited_pages","kind":"read","fields":{"title":"0af626ff292c3dc3","description":"9ddc52e97bdc1c65","inputSchema":"5951e9a953e3f72f","annotations":"294baf9a03fe50cb"}}]}

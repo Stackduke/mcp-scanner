@@ -1,0 +1,1 @@
+{"source":"https://sudhir2016-mcp-test.hf.space/gradio_api/mcp/","takenAt":"2026-12-14T21:37:37.346Z","methodVersion":"1.1.0","server":{"name":"Tomato Plant Disease Detector (MCP)","version":"1.30.0"},"tools":[{"name":"mcp_test_diagnose_tomato_leaf","kind":"unclear","fields":{"description":"b57d71bd6b2ae766","inputSchema":"6d83ba986bedce11"}}]}

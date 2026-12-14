@@ -1,0 +1,1 @@
+{"source":"https://joudicargo.com/api/mcp","takenAt":"2026-12-14T21:37:11.992Z","methodVersion":"1.1.0","server":{"name":"joudi-cargo","version":"1.0.0"},"tools":[{"name":"get_shipping_rates","kind":"read","fields":{"title":"00f2fc9e2b0fa88b","description":"eecde9db7a8c3a0d","inputSchema":"491cf2ef9d47e493","outputSchema":"185e7c3e616f31c4","annotations":"8586183fe9ec3f0c"}}]}

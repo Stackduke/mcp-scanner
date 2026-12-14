@@ -1,0 +1,1 @@
+{"source":"https://novaforgeapi.pythonanywhere.com/mcp/rtl","takenAt":"2026-12-14T21:41:48.351Z","methodVersion":"1.1.0","server":{"name":"novaforge-rtl-fix","version":"1.0.0"},"tools":[{"name":"rtl_fix","kind":"read","fields":{"description":"d9d913ca5ea58dea","inputSchema":"2fc3efbf8a6e5d99","annotations":"8803fb4b4971327e"}}]}

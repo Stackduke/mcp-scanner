@@ -1,0 +1,1 @@
+{"source":"https://agent-cutout-production.up.railway.app/mcp","takenAt":"2026-12-14T21:36:42.837Z","methodVersion":"1.1.0","server":{"name":"agent-cutout","version":"1.0.0"},"tools":[{"name":"remove_background","kind":"destructive","fields":{"title":"2a7a57a6dc80ece9","description":"f5235baa33df4489","inputSchema":"4973f8b1c1ee3061","annotations":"dc58e55a8287733e"}}]}
