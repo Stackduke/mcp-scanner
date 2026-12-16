@@ -1,0 +1,1 @@
+{"source":"https://satnamm.globalbtc.workers.dev/mcp","takenAt":"2026-12-16T01:00:37.732Z","methodVersion":"1.1.0","server":{"name":"satnamm","version":"2.0.0"},"tools":[{"name":"satnamm_estimate","kind":"read","fields":{"description":"d06d0ad932f04c12","inputSchema":"35d2f770c4a8b2e2","annotations":"ae78503371695cf7"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://agentward.trade/mcp","takenAt":"2026-12-16T00:59:45.214Z","methodVersion":"1.1.0","server":{"name":"agent-ward","version":"1.0.0"},"tools":[{"name":"check_trade","kind":"read","fields":{"title":"4bf457fe3fa6063f","description":"c04c6be8080df9e3","inputSchema":"695fd4631d200769","outputSchema":"dd1b9c1e0ead3da4","annotations":"3027cd7b4d6785ed"}}]}

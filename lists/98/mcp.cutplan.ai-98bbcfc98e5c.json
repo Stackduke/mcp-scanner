@@ -1,0 +1,1 @@
+{"source":"https://mcp.cutplan.ai/mcp","takenAt":"2026-12-16T01:00:20.466Z","methodVersion":"1.1.0","server":{"name":"cutplan","version":"1.0.0"},"tools":[{"name":"optimize_cut_list","kind":"write","fields":{"title":"965257eb8e4cbe57","description":"ee47b283d3fe7f0a","inputSchema":"82d93dd973279dd1","outputSchema":"23697295ebe0bd6e","annotations":"bf46745219cdad65"}}]}

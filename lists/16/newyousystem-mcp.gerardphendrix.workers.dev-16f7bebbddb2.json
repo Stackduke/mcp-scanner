@@ -1,0 +1,1 @@
+{"source":"https://newyousystem-mcp.gerardphendrix.workers.dev/","takenAt":"2026-12-16T01:00:29.157Z","methodVersion":"1.1.0","server":{"name":"newyousystem-debt-calculator","version":"1.0.1"},"tools":[{"name":"calculate_debt_payoff","kind":"read","fields":{"description":"2c9b791864495db5","inputSchema":"cd3461c45c868bd8","annotations":"736298c499552e72"}}]}

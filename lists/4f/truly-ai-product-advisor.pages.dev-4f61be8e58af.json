@@ -1,0 +1,1 @@
+{"source":"https://truly-ai-product-advisor.pages.dev/mcp","takenAt":"2026-12-16T01:00:44.829Z","methodVersion":"1.1.0","server":{"name":"truly-ai-product-advisor","version":"1.0.0-rc.1"},"tools":[{"name":"truly_product_knowledge_preview","kind":"read","fields":{"description":"911edf44ab1df111","inputSchema":"e3dcccd2114c6e85","annotations":"b85f31ecc2581a2a"}}]}

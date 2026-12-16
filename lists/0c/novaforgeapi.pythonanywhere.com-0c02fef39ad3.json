@@ -1,0 +1,1 @@
+{"source":"https://novaforgeapi.pythonanywhere.com/mcp/weather","takenAt":"2026-12-16T01:03:32.846Z","methodVersion":"1.1.0","server":{"name":"novaforge-weather","version":"1.0.0"},"tools":[{"name":"get_weather","kind":"read","fields":{"description":"fea4fefa4d52ec2e","inputSchema":"26d0f69808d78444","annotations":"8803fb4b4971327e"}}]}

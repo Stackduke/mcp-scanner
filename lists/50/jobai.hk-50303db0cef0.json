@@ -1,0 +1,1 @@
+{"source":"https://jobai.hk/api/v1/mcp/public","takenAt":"2026-12-16T01:00:13.600Z","methodVersion":"1.1.0","server":{"name":"jobai-public","version":"1.0.0"},"tools":[{"name":"preview_hk_jobs","kind":"read","fields":{"description":"9a923d563b7494d8","inputSchema":"1734d61df1afc839","annotations":"b85f31ecc2581a2a"}}]}
