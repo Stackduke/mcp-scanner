@@ -1,0 +1,1 @@
+{"source":"https://www.happycluster.xyz/api/mcp","takenAt":"2026-12-16T15:31:19.518Z","methodVersion":"1.1.0","server":{"name":"happycluster-jobs-mcp","version":"1.0.0"},"tools":[{"name":"search_jobs","kind":"read","fields":{"description":"1f804c3ad7295533","inputSchema":"23be2b0ee6343cbf","annotations":"ebe0a8fc39b0c0d3"}}]}

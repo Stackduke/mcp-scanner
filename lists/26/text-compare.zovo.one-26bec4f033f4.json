@@ -1,0 +1,1 @@
+{"source":"https://text-compare.zovo.one/mcp","takenAt":"2026-12-16T15:30:55.542Z","methodVersion":"1.1.0","server":{"name":"text-compare","version":"1.0.0"},"tools":[{"name":"compare_documents","kind":"read","fields":{"title":"d465fda7fd9be7f6","description":"5609ef1997333673","inputSchema":"9e72ac671b65114f","outputSchema":"276109eb51ee051a","annotations":"b67ab6bc1cb0e6df"}}]}

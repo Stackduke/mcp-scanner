@@ -1,0 +1,1 @@
+{"source":"https://apick.app/mcp/nsfw-detection","takenAt":"2026-12-16T15:42:49.758Z","methodVersion":"1.1.0","server":{"name":"app.apick/nsfw-detection","version":"0.0.1"},"tools":[{"name":"nsfw_detection","kind":"read","fields":{"title":"86bfccbb6e08f977","description":"c363ea162c532187","inputSchema":"3d84cc1c4fc5dd09","annotations":"9bedd1194137a0bb"}}]}

@@ -1,0 +1,1 @@
+{"source":"https://app.toolshield-audit.workers.dev/mcp/docker","takenAt":"2026-12-16T15:30:59.299Z","methodVersion":"1.1.0","server":{"name":"docker-audit","version":"1.14.2"},"tools":[{"name":"audit_dockerfile","kind":"read","fields":{"description":"986b1c81eb02e7d3","inputSchema":"da0fa524d8adff38","annotations":"ae78503371695cf7"}}]}

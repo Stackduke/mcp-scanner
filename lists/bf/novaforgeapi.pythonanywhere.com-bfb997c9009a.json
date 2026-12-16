@@ -1,0 +1,1 @@
+{"source":"https://novaforgeapi.pythonanywhere.com/mcp/wiki-markdown","takenAt":"2026-12-16T15:31:11.098Z","methodVersion":"1.1.0","server":{"name":"novaforge-wiki-markdown","version":"1.0.0"},"tools":[{"name":"wiki_to_markdown","kind":"read","fields":{"description":"5ca63a6b5d323313","inputSchema":"ed97bf76ed406f97","annotations":"8803fb4b4971327e"}}]}

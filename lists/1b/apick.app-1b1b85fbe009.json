@@ -1,0 +1,1 @@
+{"source":"https://apick.app/mcp/kyc-verify","takenAt":"2026-12-16T15:42:44.753Z","methodVersion":"1.1.0","server":{"name":"app.apick/kyc-verify","version":"0.0.1"},"tools":[{"name":"kyc_verify","kind":"read","fields":{"title":"c219266ff05af00b","description":"58cb08fa7aae6bf0","inputSchema":"5896cb7c854c368b","annotations":"9bedd1194137a0bb"}}]}

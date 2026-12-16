@@ -1,0 +1,1 @@
+{"source":"https://apick.app/mcp/google-search-api","takenAt":"2026-12-16T15:42:08.982Z","methodVersion":"1.1.0","server":{"name":"app.apick/google-search-api","version":"0.0.1"},"tools":[{"name":"google_search","kind":"read","fields":{"title":"e74785b297277011","description":"044a99ab8906e5c6","inputSchema":"04821b9cdc5b0d4f","annotations":"dc58e55a8287733e"}}]}

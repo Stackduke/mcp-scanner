@@ -1,0 +1,1 @@
+{"source":"https://api.ssltest.com/mcp","takenAt":"2026-12-16T15:30:58.259Z","methodVersion":"1.1.0","server":{"name":"ssltest.com","version":"1.0.0"},"tools":[{"name":"ssl_check","kind":"read","fields":{"title":"3a9621ef8513ad00","description":"06dbc0d2e3e41212","inputSchema":"1d7fce819bf4dd07","annotations":"dc58e55a8287733e"}}]}
