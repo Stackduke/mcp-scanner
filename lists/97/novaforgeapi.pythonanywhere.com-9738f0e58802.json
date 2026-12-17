@@ -1,0 +1,1 @@
+{"source":"https://novaforgeapi.pythonanywhere.com/mcp/dex-token","takenAt":"2026-12-17T11:43:39.577Z","methodVersion":"1.1.0","server":{"name":"novaforge-dex-token","version":"1.0.0"},"tools":[{"name":"dex_token","kind":"read","fields":{"description":"8b60fbd94449bdbe","inputSchema":"c46a3f86ddfbafb2","annotations":"8803fb4b4971327e"}}]}

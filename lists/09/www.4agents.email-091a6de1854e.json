@@ -1,0 +1,1 @@
+{"source":"https://www.4agents.email/mcp","takenAt":"2026-12-17T11:40:01.881Z","methodVersion":"1.1.0","server":{"name":"4agents","version":"0.1.0"},"tools":[{"name":"agent_signup","kind":"write","fields":{"description":"27aa1714dc68c2e0","inputSchema":"66cf090cddf7f249","annotations":"546f7b4c30c42b16"}}]}
