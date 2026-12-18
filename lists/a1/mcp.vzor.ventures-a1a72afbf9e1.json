@@ -1,0 +1,1 @@
+{"source":"https://mcp.vzor.ventures/mcp","takenAt":"2026-12-18T11:15:55.353Z","methodVersion":"1.1.0","server":{"name":"vzor-ask-human","version":"0.2.0"},"tools":[{"name":"get_human_review_offer","kind":"read","fields":{"description":"34dfe78714d4cbfd","inputSchema":"a61d57afebac24c3","annotations":"ab42532c253a88fe"}}]}

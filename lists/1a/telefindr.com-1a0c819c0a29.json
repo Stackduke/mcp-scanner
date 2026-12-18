@@ -1,0 +1,1 @@
+{"source":"https://telefindr.com/mcp","takenAt":"2026-12-18T11:16:06.999Z","methodVersion":"1.1.0","server":{"name":"telefindr-telegram-mcp","version":"1.2.0"},"tools":[{"name":"search_telegram","kind":"read","fields":{"description":"80f5ba6496bb3dd7","inputSchema":"fb4a3dec21eba937"}}]}

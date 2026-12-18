@@ -1,0 +1,1 @@
+{"source":"https://frijolito.app/functions/frijolitoVerifyMcp","takenAt":"2026-12-18T11:15:39.788Z","methodVersion":"1.1.0","server":{"name":"frijolito-verify","version":"1.1.0"},"tools":[{"name":"verify_frijolito_receipt","kind":"read","fields":{"title":"ee29ffed15f023be","description":"abb67fc01a467809","inputSchema":"b400734206f6f352","annotations":"06d34eb801a454c5"}}]}
