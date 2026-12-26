@@ -144,9 +144,13 @@ const hour = 3_600_000, day = 24 * hour;
 export const endpointId = (url: string) => createHash("sha256").update(url).digest("hex").slice(0, 12);
 const registryName = (name: string) => confined(name, /[^A-Za-z0-9_./-]+/g, 100);
 
-/** Where an endpoint's tool list is kept: spread over folders, so none holds thousands of files. */
+/**
+ * Where an endpoint's tool list is kept: spread over folders, so none holds thousands of files. Odd characters
+ * become "_", never the "?" `confined` gives: a workflow artifact refuses a file with "?" in its name, and the
+ * Track workflow hands the whole folder on as one.
+ */
 export function printFile(endpoint: Pick<Endpoint, "id" | "url">): string {
-  const host = confined(new URL(endpoint.url).hostname, /[^A-Za-z0-9.-]+/g, 60) || "host";
+  const host = confined(new URL(endpoint.url).hostname, /[^A-Za-z0-9.-]+/g, 60).replaceAll("?", "_") || "host";
   return `lists/${endpoint.id.slice(0, 2)}/${host}-${endpoint.id}.json`;
 }
 
