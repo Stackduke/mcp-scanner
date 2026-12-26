@@ -29,8 +29,10 @@
 # No job can write to this repository. Only a run on main hands its scan on: the signature names main, so a scan
 # from any other branch could never be published.
 #
-# A failed sign or upload job leaves the bucket as it was. "Re-run failed jobs" within 7 days publishes that scan
-# from the same artifacts; without it, the next day's scan starts from the last one published.
+# A failed sign or upload job leaves the bucket as it was, and the next day's scan starts from the last one
+# published. To publish the failed run's own scan, re-run that one job (not the whole run) while its artifacts last,
+# 7 days. "Re-run failed jobs" does the same only when the track job is green: when it is red, for a lost sign-in
+# say, it scans again, and the new scan takes the artifact's place.
 name: Track
 
 on:
@@ -69,13 +71,6 @@ jobs:
         with:
           node-version: "22"
 
-      # The folder the scan starts from, with no key: every file checked against the scan's sha256s before any is
-      # written. If this fails there is no scan today: one from an empty folder would publish a Radar with no history.
-      - name: Restore the latest scan
-        id: restore
-        timeout-minutes: 5
-        run: node src/radar-cli.ts restore --from=https://data.stackduke.com --to=tracker-data
-
       # A key that may read and write the private repository's contents, for the checkout and commit of the
       # private data only. Until the app is installed there with that permission, this step fails, the
       # private data is not checked out, and the scan leaves the private servers alone.
@@ -104,12 +99,10 @@ jobs:
 
       # The private notice needs watched/ as it was before this scan, to tell new findings from known ones.
       # Only servers watched with a login have watched/, and they are all private now. The copy is kept
-      # outside both folders, so it is never committed or published.
+      # outside the private folder, so it is never committed.
       - name: Keep the watched definitions from before the scan
-        # On the day the servers move, their definitions are still in the public data, so those count as before too.
         run: |
           mkdir -p "$RUNNER_TEMP/watched-before"
-          if [ -d tracker-data/watched ]; then cp -R tracker-data/watched/. "$RUNNER_TEMP/watched-before/"; fi
           if [ -d private-data/watched ]; then cp -R private-data/watched/. "$RUNNER_TEMP/watched-before/"; fi
 
       # The key is made for the renew step alone, limited to this repository's secrets, and revoked when
@@ -140,14 +133,24 @@ jobs:
       - name: Check sign-ins
         run: node src/cli.ts check-sign-ins --dir="$RUNNER_TEMP/sign-ins"
 
-      # The scan first checks the data folder against the previous scan's signed manifest, and signs the answer
-      # into its own (docs/verify-a-scan.md). Verifying needs no permission and no key.
-      # Runs whenever the scan can, so a failed sign-in step never leaves the scan without cosign.
+      # The latest scan's signature is checked before anything starts from it, and again by the scan, which signs the
+      # answer into its own manifest (docs/verify-a-scan.md). Verifying needs no permission and no key.
+      # Runs whatever happened above, so a failed sign-in step never costs the scan.
       - name: Install cosign to check the previous signature
         if: ${{ !cancelled() }}
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
           cosign-release: v3.1.4
+
+      # The folder the scan starts from, with no key. Nothing is written unless the scan is signed by this workflow on
+      # main and its files are exactly the ones signed: whoever could write to the bucket must not choose what the
+      # next scan reads, rewrites and signs. If this fails there is no scan today, since one from an empty folder
+      # would publish a Radar with no history. After the sign-in steps, so an outage of the bucket cannot cost those.
+      - name: Restore the latest scan
+        id: restore
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: node src/radar-cli.ts restore --from=https://data.stackduke.com --to=tracker-data --require-signature
 
       - name: Scan
         id: scan
@@ -302,8 +305,8 @@ jobs:
   # Publishes the signed scan to the R2 bucket radar (docs/data-layout.md). The only job that holds the R2 key, and
   # it holds nothing else: no other secret, no write to the repository, no identity token. The key comes from the
   # environment r2-upload, whose deployment branches are limited to main, and the job runs only on main too.
-  # A failed upload leaves latest.json naming the scan before, and shows as this job failing. "Re-run failed jobs"
-  # runs it again from the same artifacts; an object already there is left alone.
+  # A failed upload leaves latest.json naming the scan before, and shows as this job failing. Re-running this job
+  # publishes from the same artifacts; an object already there is left alone.
   upload:
     needs: [track, sign]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.sign.result == 'success' }}

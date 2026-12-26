@@ -66,19 +66,24 @@ const byBytes = (a: string, b: string) => Buffer.compare(Buffer.from(a), Buffer.
 /** Left out of the digest: the manifest and its signature, which cannot cover themselves, and git's own folder. */
 const outsideDigest = new Set([manifestName, signatureName, ".git"]);
 
+/** The digest of files given by path and sha256: see `folderDigest`. */
+export const digestOf = (files: Iterable<{ path: string; sha256: string }>): string =>
+  sha256([...files].sort((a, b) => byBytes(a.path, b.path)).map((file) => `${file.sha256}  ${file.path}\n`).join(""));
+
 /**
  * A digest of every file in the data folder: the sha256 of the lines `<sha256 of the file>  <path>`, one per
  * file, sorted by path bytes, each ending in a newline. Those lines are exactly what `sha256sum` prints, so
  * `find . -type f | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum | sha256sum` gives the same digest (left
  * out: the manifest, its signature and .git/ at the top). Bytes are hashed as stored; the folder's
  * .gitattributes keeps every checkout's line endings as committed. Anything that is not a plain file or a
- * folder (a link, say) is returned in `others`, so a check can refuse it.
+ * folder (a link, say) is returned in `others`, so a check can refuse it, whatever its name.
  */
 export async function folderDigest(dataDir: string): Promise<{ files: number; sha256: string; others: string[] }> {
   const files: string[] = [], others: string[] = [];
   const walk = async (relative: string): Promise<void> => {
     for (const entry of await readdir(path.join(dataDir, relative), { withFileTypes: true })) {
-      if (!relative && outsideDigest.has(entry.name)) continue;
+      // A link by one of these names is not left out: it would be read in the file's place.
+      if (!relative && outsideDigest.has(entry.name) && !entry.isSymbolicLink()) continue;
       const child = relative ? `${relative}/${entry.name}` : entry.name;
       if (entry.isDirectory()) await walk(child);
       else if (entry.isFile()) files.push(child);
@@ -86,9 +91,9 @@ export async function folderDigest(dataDir: string): Promise<{ files: number; sh
     }
   };
   await walk("");
-  const lines: string[] = [];
-  for (const relative of files.sort(byBytes)) lines.push(`${sha256(await readFile(path.join(dataDir, relative)))}  ${relative}\n`);
-  return { files: files.length, sha256: sha256(lines.join("")), others: others.sort(byBytes) };
+  const read: Array<{ path: string; sha256: string }> = [];
+  for (const relative of files) read.push({ path: relative, sha256: sha256(await readFile(path.join(dataDir, relative))) });
+  return { files: files.length, sha256: digestOf(read), others: others.sort(byBytes) };
 }
 
 export interface ManifestInput {
@@ -161,7 +166,7 @@ export function readManifest(value: unknown): Manifest | string {
 /** Runs cosign with these arguments; resolves with its exit code and output. */
 export type RunCosign = (args: string[]) => Promise<{ code: number; output: string }>;
 
-const runCosign: RunCosign = (args) => new Promise((resolve) => {
+export const runCosign: RunCosign = (args) => new Promise((resolve) => {
   // No shell: every argument reaches cosign as it is.
   execFile("cosign", args, { timeout: 120_000 }, (error, stdout, stderr) => {
     const output = `${stdout}${stderr}`.trim();
@@ -211,6 +216,23 @@ export interface Verification {
 }
 
 /**
+ * Whether a manifest's signature is valid for the Track workflow of the repository, at the scanner commit the
+ * manifest names, and what is wrong with it otherwise.
+ */
+export async function checkSignature(manifest: Manifest, manifestFile: string, bundle: string, repository: string, cosign: RunCosign): Promise<{ signature: Verification["signature"]; problems: string[] }> {
+  const problems: string[] = [];
+  const args = ["verify-blob", "--bundle", bundle, "--certificate-identity", signerIdentity(repository), "--certificate-oidc-issuer", githubIssuer];
+  // The certificate holds the commit the workflow ran at; it must be the scanner commit the manifest claims.
+  if (/^[0-9a-f]{40}$/.test(manifest.scanner.commit)) args.push("--certificate-github-workflow-sha", manifest.scanner.commit);
+  else problems.push(`The manifest names no scanner commit (${manifest.scanner.commit}), so the signature cannot be tied to one.`);
+  const result = await cosign([...args, manifestFile]);
+  // cosign missing says nothing about the signature: it was not checked, not found bad.
+  if (result.code === 127) problems.push("cosign was not found. Install it (https://docs.sigstore.dev/cosign/system_config/installation/) or pass --hashes-only.");
+  else if (result.code !== 0) problems.push(`The signature did not verify: ${result.output.split("\n").slice(-3).join(" ")}`);
+  return { signature: result.code === 0 ? "verified" : result.code === 127 ? "not checked" : "failed", problems };
+}
+
+/**
  * Checks a data folder against its manifest: the whole folder must match its digest, every file listed must
  * be there with the same sha256, and (unless only the hashes are asked for) the signature must be valid for
  * the Track workflow of the repository, at the scanner commit the manifest names.
@@ -242,7 +264,7 @@ export async function verifyManifest(dataDir: string, { repository = "Stackduke/
     inherited.push(`The scan started from a folder that was not exactly a signed scan's (${manifest.previous.reason ?? "no reason given"}). The files it did not write are as it found them, but are not shown to come from the tracker. The next scan's check says whether this one is clean.`);
   }
   const days = Math.floor((now.getTime() - Date.parse(manifest.scanStartedAt)) / 86_400_000);
-  const notes = days >= 2 ? [`This scan is ${days} days old. An older scan stays validly signed, so check that its date and run ID are the scan you expect (the repository's Actions history lists every run).`] : [];
+  const notes = days >= 2 ? [`This scan is ${days} days old. An older scan stays validly signed, so check that its date and run ID are the scan you expect (https://data.stackduke.com/latest.json names the newest).`] : [];
 
   let signature: Verification["signature"] = "not checked";
   if (!hashesOnly) {
@@ -251,15 +273,9 @@ export async function verifyManifest(dataDir: string, { repository = "Stackduke/
       signature = "missing";
       problems.push(`There is no ${signatureName}: this manifest is not signed (yet). Check an earlier or later commit, or pass --hashes-only.`);
     } else {
-      const args = ["verify-blob", "--bundle", bundle, "--certificate-identity", signerIdentity(repository), "--certificate-oidc-issuer", githubIssuer];
-      // The certificate holds the commit the workflow ran at; it must be the scanner commit the manifest claims.
-      if (/^[0-9a-f]{40}$/.test(manifest.scanner.commit)) args.push("--certificate-github-workflow-sha", manifest.scanner.commit);
-      else problems.push(`The manifest names no scanner commit (${manifest.scanner.commit}), so the signature cannot be tied to one.`);
-      const result = await cosign([...args, path.join(dataDir, manifestName)]);
-      // cosign missing says nothing about the signature: it was not checked, not found bad.
-      signature = result.code === 0 ? "verified" : result.code === 127 ? "not checked" : "failed";
-      if (result.code === 127) problems.push("cosign was not found. Install it (https://docs.sigstore.dev/cosign/system_config/installation/) or pass --hashes-only.");
-      else if (result.code !== 0) problems.push(`The signature did not verify: ${result.output.split("\n").slice(-3).join(" ")}`);
+      const checked = await checkSignature(manifest, path.join(dataDir, manifestName), bundle, repository, cosign);
+      signature = checked.signature;
+      problems.push(...checked.problems);
     }
   }
   return { ok: problems.length === 0 && (thisScanOnly || inherited.length === 0), manifest, repository, notes, matched, problems, inherited, signature };
@@ -329,15 +345,16 @@ export async function checkBeforeSigning(dataDir: string, runId: string, diff: (
 
 /**
  * The files a scan leaves in a data folder, by path: the tracker's top files (track.ts), .gitattributes, the
- * manifest, and JSON files under lists/ and watched/. The signature is not among them: the scan removes the
- * previous one, and the new one is made only after this check.
+ * manifest, and JSON files under lists/. The signature is not among them: the scan removes the previous one, and
+ * the new one is made only after this check. Nor is watched/, which layout 1 has no place for.
  */
 const scanFiles = new Set([".gitattributes", "endpoints.jsonl", "feed.json", "servers.json", "lookup.json", "registry.json", "hosts.json", manifestName]);
-const leftByScan = (relative: string) => scanFiles.has(relative) || /^(lists\/[^/]+|watched)\/[^/]+\.json$/.test(relative);
+const leftByScan = (relative: string) => scanFiles.has(relative) || /^lists\/[^/]+\/[^/]+\.json$/.test(relative);
 
 /**
  * The checks the workflow makes before it signs a scan handed on as a folder, with no commit to compare: the
- * manifest was written by this run, the folder matches it, and it holds nothing but files a scan leaves there.
+ * manifest was written by this run, the folder matches it, and it holds nothing but folders and the plain files a
+ * scan leaves there. What the scan changed cannot be checked against its list, as a commit's changes can.
  */
 export async function checkFolderBeforeSigning(dataDir: string, runId: string): Promise<string[]> {
   const result = await verifyManifest(dataDir, { hashesOnly: true });
@@ -346,8 +363,8 @@ export async function checkFolderBeforeSigning(dataDir: string, runId: string): 
   let outside = 0;
   // Everything, .git and a signature included: the digest leaves those out, so only this check sees them.
   for (const entry of await readdir(dataDir, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    if (!leftByScan(path.relative(dataDir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))) outside += 1;
+    if (entry.isDirectory()) continue;
+    if (!entry.isFile() || !leftByScan(path.relative(dataDir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))) outside += 1;
   }
   // Counted, not named: the log is public.
   if (outside) problems.push(`The folder holds files a scan does not leave there: ${outside}.`);

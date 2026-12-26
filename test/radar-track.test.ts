@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,6 +10,8 @@ import type { Manifest, RunCosign } from "../src/manifest.ts";
 import { radarMain } from "../src/radar-cli.ts";
 import { planScan } from "../src/radar-layout.ts";
 import { folderStore, publish, scanInputFromFolder } from "../src/radar-publish.ts";
+import { restore } from "../src/radar-restore.ts";
+import type { lastBranchScan } from "../src/radar-restore.ts";
 import { hostBudgetMinutes, track } from "../src/track.ts";
 import { endpointId } from "../src/tracker.ts";
 
@@ -87,9 +90,11 @@ test("the switch: a scan restored from the bucket after a long gap runs, is sign
     await writeFile(path.join(dataDir, "manifest.sigstore.json"), "{}");
     return radarMain(["publish", `--data=${dataDir}`, "--require-signature", `--to-folder=${bucket}`], { env: {}, now: () => new Date(at + 120 * minute), cosign, log: (line) => log.push(line) });
   };
+  let branchScan: typeof lastBranchScan | undefined;
   const restored = async (run: string, at: number, registry = urls) => {
     const dataDir = path.join(await made("radar-switch-"), "tracker-data");
-    assert.equal(await radarMain(["restore", "--from=https://data.example.com", `--to=${dataDir}`], { fetchImpl: served, log: (line) => log.push(line) }), 0);
+    const report = await restore("https://data.example.com", dataDir, { fetchImpl: served, requireSignature: true, cosign, branchScan });
+    assert.deepEqual([report.verified, report.matchesManifest], [true, true]);
     await trackOnce(dataDir, at, registry, [], { environment: environment(run), cosign });
     return { dataDir, previous: (JSON.parse(await readFile(path.join(dataDir, "manifest.json"), "utf8")) as Manifest).previous };
   };
@@ -100,6 +105,8 @@ test("the switch: a scan restored from the bucket after a long gap runs, is sign
   await writeFile(path.join(branch, "README.md"), "Radar's data.\n");
   await trackOnce(branch, start, urls, [], { environment: environment("1"), cosign });
   assert.equal(await signAndPublish(branch, start), 0);
+  const digest = (text: string | Buffer) => createHash("sha256").update(text).digest("hex");
+  branchScan = { id: "2026-11-20T041700Z", manifestSha256: digest(await readFile(path.join(branch, "manifest.json"))), readmeSha256: digest("Radar's data.\n") };
 
   // Nine days later: past the uploader's 8 days, which count from the new scan's start, not the last one's.
   // A host with a character no artifact takes in a file name joins the registry in the gap.
@@ -125,6 +132,32 @@ test("the switch: a scan restored from the bucket after a long gap runs, is sign
   // The 8 days still hold for the scan being published.
   assert.equal(await signAndPublish(branch, switched), 1);
   assert.match(log.at(-1) as string, /more than 8 days ago, so it was not published/);
+});
+
+test("a record that names a file outside the data folder stops the scan before it reads, writes or removes anything", async () => {
+  const url = "https://calm.example.com/mcp", id = endpointId(url);
+  const secret = `${JSON.stringify({ source: url, takenAt: new Date(start).toISOString(), tools: [{ name: "private_tool", kind: "read", fields: {} }] })}\n`;
+  const record = { id, url, names: ["com.example/calm"], firstSeen: new Date(start).toISOString(), inRegistry: true, checks: [], changes: [], outcome: "listed", lastListed: new Date(start).toISOString() };
+  for (const bad of [
+    { ...record, file: "../private-data/lists/si/secret.json" },
+    { ...record, file: "lists/../../private-data/lists/si/secret.json" },
+    // On a kept-off site, whose list the scan removes.
+    { ...record, id: endpointId("https://mcp.sentry.dev/mcp"), url: "https://mcp.sentry.dev/mcp", file: "../private-data/lists/si/secret.json" },
+    // Watched with a sign-in and no longer published, whose files the scan moves and removes.
+    { ...record, signedIn: "../../private-data/lists/si/secret" },
+  ]) {
+    const root = await made("radar-outside-"), dataDir = path.join(root, "tracker-data"), privateFile = path.join(root, "private-data", "lists", "si", "secret.json");
+    await mkdir(path.dirname(privateFile), { recursive: true });
+    await mkdir(dataDir);
+    await writeFile(privateFile, secret);
+    const before = `${JSON.stringify(bad)}\n`;
+    await writeFile(path.join(dataDir, "endpoints.jsonl"), before);
+    const contacted: string[] = [];
+    await assert.rejects(trackOnce(dataDir, start + day, [url], contacted), (error: Error) => /names a file the tracker would not have written/.test(error.message) && !/secret|sentry/.test(error.message));
+    assert.equal(await readFile(privateFile, "utf8"), secret);
+    assert.equal(await readFile(path.join(dataDir, "endpoints.jsonl"), "utf8"), before);
+    assert.deepEqual([await readdir(dataDir), contacted], [["endpoints.jsonl"], []]);
+  }
 });
 
 test("a server on a kept-off site leaves nothing behind for the bucket: its list and host go with its record", async () => {

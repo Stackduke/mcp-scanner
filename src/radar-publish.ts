@@ -177,7 +177,7 @@ const networkCodes = new Set([
   "ECONNRESET", "ECONNREFUSED", "ECONNABORTED", "ETIMEDOUT", "EPIPE", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH", "ENETDOWN",
   "UND_ERR_SOCKET", "UND_ERR_CLOSED", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT",
 ]);
-function networkCode(error: unknown): string | undefined {
+export function networkCode(error: unknown): string | undefined {
   if (!(error instanceof TypeError)) return undefined;
   for (let cause = error.cause as { code?: unknown; cause?: unknown } | undefined, depth = 0; cause && depth < 3; cause = cause.cause as typeof cause, depth += 1) {
     if (typeof cause.code === "string" && networkCodes.has(cause.code)) return cause.code;
@@ -195,7 +195,7 @@ const httpDate = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May
  * A Retry-After of 0, in the past (clock skew included), or not in either valid form never shortens the wait, so
  * the attempts never run back to back.
  */
-function retryWait(retryAfter: string | null, attempt: number, now: Date, { baseMs, capMs, random }: { baseMs: number; capMs: number; random: () => number }): number {
+export function retryWait(retryAfter: string | null, attempt: number, now: Date, { baseMs, capMs, random }: { baseMs: number; capMs: number; random: () => number }): number {
   const jitter = Math.floor(random() * Math.min(capMs, baseMs * 2 ** (attempt - 1)));
   const given = retryAfter?.trim() ?? "";
   const asked = /^\d+$/.test(given) ? Number(given) * 1000 : httpDate.test(given) ? Date.parse(given) - now.getTime() : 0;

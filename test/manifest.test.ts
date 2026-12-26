@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -363,7 +363,7 @@ test("the check before signing a folder on its own refuses another run's manifes
   // A file that rode along, with the manifest's digest edited to cover it. It is counted, never named.
   const manifestFile = path.join(dataDir, "manifest.json");
   const manifest = await readFile(manifestFile, "utf8");
-  for (const stray of ["README.md", "lists/notes.txt", "lists/ab/deeper/x.json", "other/x.json", "feed.json.123.partial"]) {
+  for (const stray of ["README.md", "watched/vendor.json", "lists/notes.txt", "lists/ab/deeper/x.json", "other/x.json", "feed.json.123.partial"]) {
     await mkdir(path.join(dataDir, path.dirname(stray)), { recursive: true });
     await writeFile(path.join(dataDir, stray), "{}\n");
     const { files, sha256: digest } = await folderDigest(dataDir);
@@ -373,6 +373,18 @@ test("the check before signing a folder on its own refuses another run's manifes
   }
   await writeFile(manifestFile, manifest);
   assert.deepEqual(await checkFolderBeforeSigning(dataDir, "9876543210"), []);
+
+  // A link is refused whatever its name: one named as the manifest, its signature or .git is not in the digest.
+  const elsewhere = await mkdtemp(path.join(tmpdir(), "elsewhere-"));
+  await writeFile(path.join(elsewhere, "manifest.json"), manifest);
+  for (const [name, target] of [["manifest.json", "manifest.json"], ["manifest.sigstore.json", "manifest.json"], [".git", ""], ["lists/ab.json", "manifest.json"]] as const) {
+    await rm(path.join(dataDir, name), { force: true });
+    await symlink(path.join(elsewhere, target), path.join(dataDir, name));
+    const problems = await checkFolderBeforeSigning(dataDir, "9876543210");
+    assert.ok(problems.includes(outside[0] as string) && problems.includes(`${name}: not a plain file`), name);
+    await rm(path.join(dataDir, name));
+    await writeFile(manifestFile, manifest);
+  }
 
   await writeFile(path.join(dataDir, "feed.json"), "{}\n");
   assert.match((await checkFolderBeforeSigning(dataDir, "9876543210")).join(" "), /feed\.json: does not match its sha256/);

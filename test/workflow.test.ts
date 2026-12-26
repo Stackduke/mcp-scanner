@@ -40,16 +40,19 @@ test("no job pushes to the data branch or reads it: the one push is the private 
   assert.deepEqual([...track.code.matchAll(/\n {10}ref: (.+)/g)].map((match) => match[1]), ["tracker-private"]);
 });
 
-test("the scan starts from the latest scan in the bucket, and never runs without it", () => {
+test("the scan starts from the latest scan in the bucket, only once its signature verified, and never runs without it", () => {
   const track = job("track");
   const restore = stepOf(track, "Restore the latest scan");
-  assert.match(restore, /\n {8}id: restore\n {8}timeout-minutes: 5\n {8}run: node src\/radar-cli\.ts restore --from=https:\/\/data\.stackduke\.com --to=tracker-data\n/);
-  assert.doesNotMatch(restore, /\n {8}(if|continue-on-error|env):/, "it needs no key, and its failure is not passed over");
+  assert.match(restore, /\n {8}id: restore\n {8}if: \$\{\{ !cancelled\(\) \}\}\n {8}timeout-minutes: 5\n {8}run: node src\/radar-cli\.ts restore --from=https:\/\/data\.stackduke\.com --to=tracker-data --require-signature\n/);
+  assert.doesNotMatch(restore, /\n {8}(continue-on-error|env):/, "it needs no key, and its failure is not passed over");
   // A scan from an empty folder would be signed and published as the newest, with no history. Steps that run
   // whatever failed before them (!cancelled()) need the check spelled out.
-  const scan = stepOf(track, "Scan");
-  assert.match(scan, /\n {8}if: \$\{\{ !cancelled\(\) && steps\.restore\.outcome == 'success' \}\}\n/);
-  assert.ok(track.indexOf("- uses: actions/setup-node@") < track.indexOf("- name: Restore the latest scan\n") && track.indexOf("- name: Restore the latest scan\n") < track.indexOf("- name: Scan\n"));
+  assert.match(stepOf(track, "Scan"), /\n {8}if: \$\{\{ !cancelled\(\) && steps\.restore\.outcome == 'success' \}\}\n/);
+  // cosign is there before the signature is checked, and an outage of the bucket cannot cost the sign-ins.
+  const order = ["Renew sign-ins", "Check sign-ins", "Install cosign to check the previous signature", "Restore the latest scan", "Scan"].map((name) => track.indexOf(`- name: ${name}\n`));
+  assert.ok(order[0] as number > 0);
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  for (const step of track.slice(0, order[3]).split(/\n {6}- /)) assert.doesNotMatch(step.replace(/#.*/g, ""), /tracker-data/, "nothing reads the folder before it is restored");
 });
 
 test("only a run on main hands its scan on, so nothing is published that the signature cannot name", () => {
