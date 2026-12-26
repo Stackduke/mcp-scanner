@@ -114,7 +114,7 @@ A site that used to download the whole `data` branch as one archive, to read `lo
 
 A local build can use a folder written by `node src/radar-cli.ts publish --to-folder=<dir>` (or `backfill --to-folder`) in place of the bucket: the folder has the same paths.
 
-To get the tracker's own data folder back, as the latest scan left it, run `node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<new folder>`. It checks every file against `scan.json`, and every list against its `sha256`, before it writes anything. The Track workflow starts each scan this way.
+To get the tracker's own data folder back, as the latest scan left it, run `node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<new folder>`. It checks every file against `scan.json`, and every list against its `sha256`, before it writes anything. With `--require-signature` it also checks that the Track workflow signed the scan (this needs cosign), and that the files are exactly the folder it signed. The Track workflow starts each scan this way.
 
 ## Privacy
 

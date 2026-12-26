@@ -3,6 +3,7 @@
 - Status: accepted and applied. Phase 1 (the layout, the uploader, the backfill) and phase 2A (dual-write) ran from 27 November 2026. Phase 2B (the switch) is the change that carries this line: once it is on `main`, the scanner starts from the bucket, publishes there, and commits nothing to the `data` branch.
 - Date: 26 November 2026
 - Deadline: phase 2 live by about 5 December 2026. Missed: the last scan that fitted on the `data` branch is that of 18 December (`endpoints.jsonl` at 104,678,525 bytes, against a limit of 104,857,600). The runs of 24, 25 and 26 December scanned, then failed at the push ("this exceeds GitHub's file size limit of 100.00 MB"), so those scans were lost. The bucket holds every scan up to 18 December.
+- 19 to 23 December: no scan of those days is in the bucket or on the branch, and why is not known for certain. Track's run numbers go from 72 (11 December) to 85 (24 December), so 12 runs were started in between. GitHub no longer lists any of them, nor answers for the one it can be asked about (the run of 18 December, whose id is in its manifest). Seven of them left the scans of 12 to 18 December. The other five fit one run a day from 19 to 23 December, failing at the same push, but their logs are gone.
 
 ## The problem
 
@@ -101,7 +102,7 @@ The R2 key is a credential that can write to a public bucket, so only one small 
   - every file the manifest lists, against its sha256.
 
   It then refuses any file the layout has no place for. Each file is checked against the manifest again as it is read for upload, so a write to the folder after the check is caught. It also refuses a scan whose start time is in the future or more than 8 days ago, since the pointer never moves back and a scan dated ahead would hold it. `publish` to a bucket refuses to run without `--require-signature`; only `--unsigned`, given on purpose, skips it, and that is for the scratch-bucket check alone: `publish --unsigned --bucket=radar` is refused.
-- **History cannot be overwritten, at two layers.** The uploader writes every key create-only and compares hashes when a key is already there. That protects against mistakes, not against a leaked key: an R2 token with Object Read & Write can also overwrite and delete. The bucket lock (setup step 7) closes that gap. Under it, no key under `scans/`, `snapshots/`, `lists/` or `evidence/` can be overwritten or deleted by anyone, an account admin included, until the lock rule itself is removed. A compromised `upload` job or a leaked key could then at worst add a wrong new scan under new keys, or point `latest.json` at a wrong scan.
+- **History cannot be overwritten, at two layers.** The uploader writes every key create-only and compares hashes when a key is already there. That protects against mistakes, not against a leaked key: an R2 token with Object Read & Write can also overwrite and delete. The bucket lock (setup step 7) closes that gap. Under it, no key under `scans/`, `snapshots/`, `lists/` or `evidence/` can be overwritten or deleted by anyone, an account admin included, until the lock rule itself is removed. A compromised `upload` job or a leaked key could then add a wrong new scan under new keys, or point `latest.json` at a wrong scan, and a reader who does not check signatures would take it. Since the switch the tracker itself starts from the bucket, so that alone is not the worst case: what it starts from decides which files it reads, rewrites and signs. So the next scan starts only from a scan signed by the Track workflow on `main` ([Restoring the data folder](#restoring-the-data-folder)). A wrong scan then stops the tracker until `latest.json` is put right. What is left is an older signed scan: pointed at one, the tracker would start from it, and its new scan would lack what the scans in between recorded. They stay in the bucket, and the run's log names the scan it restored.
 - **Overlapping runs cannot move the pointer back.** `latest.json` is read again just before it is written, and written only if it is still the version just read (`If-Match` with its ETag, or `If-None-Match: *` when there is none). The run that loses a race reads it again and retries, so neither scan is dropped. So a backfill that runs alongside a scan is safe too. It has its own concurrency group rather than Track's: GitHub keeps one pending run per group and cancels the one already pending, so a second dispatch of a shared group could cancel a pending daily scan.
 - **A busy store is asked again, not given up on.** A request answered 429, 500, 502, 503 or 504, or whose connection fails or times out, is sent again, up to 8 attempts in all, after a random wait of up to 1 s, 2 s, 4 s and so on (never over 60 s). A `Retry-After` header (seconds, or an HTTP date) can make a wait longer, never shorter, and is capped at 60 s too. Each request is safe to repeat: a create-only or conditional `PUT` that had in fact landed answers 412 (409 under the lock) on the retry, and the hash comparison and the pointer re-read above then apply. Any other 4xx answer is final.
 - **A GitHub Environment holds the key.** Environment `r2-upload`, with deployment branches limited to `main`: only a job that names the environment and runs from `main` gets the secrets, so a workflow dispatched from another branch cannot use them. Repository-level secrets would reach every job.
@@ -126,8 +127,8 @@ Reads by the public go through Cloudflare's cache, so most never reach R2. Even 
 ## Rollback
 
 - **Phase 1** changes nothing that runs: the new commands are not called by any workflow. Reverting this change removes them.
-- **Phase 2A, dual-write.** Set `RADAR_UPLOAD` to anything but `on` (or delete it), and the upload job is skipped from the next run. The data branch is untouched by 2A throughout, so nothing else needs undoing; what was uploaded stays in the bucket.
-- **Phase 2B, the switch.** Reverting it does not bring Radar back by itself: the tracker would commit to the `data` branch again, and GitHub would refuse the push as it did from 24 December, so the fallback below would be needed too. The branch would resume from its frozen state; the scans made in between stay in R2 and can be restored into it with the `restore` command. A run that goes wrong after the switch is safer to fix forward. A failed job leaves `latest.json` naming the last good scan, and a bad scan is withdrawn (below).
+- **Phase 2A, dual-write.** Over: since the switch nothing reads `RADAR_UPLOAD`, so changing it stops nothing. To stop scans and uploads now, disable the workflow (Actions → Track → ⋯ → Disable workflow, or `gh workflow disable track.yml`), and enable it again to go on. What was uploaded stays in the bucket.
+- **Phase 2B, the switch.** Reverting it does not bring Radar back by itself: the tracker would commit to the `data` branch again, and GitHub would refuse the push as it did from 24 December, so the fallback below would be needed too. The old workflow also uploads only while `RADAR_UPLOAD` is `on`. The branch would resume from its frozen state. The scans made in between stay in R2, but `restore` rebuilds only the latest one, so the branch could take up from there and would never hold the others. A run that goes wrong after the switch is safer to fix forward. A failed job leaves `latest.json` naming the last good scan, and a bad scan is withdrawn (below).
 - **Phase 2, the site.** Keep the site's archive reader behind a switch for the first week, so the site can go back to the `data` branch by changing one setting.
 - **A bad scan was published.** Its objects stay (the lock keeps them), but readers follow `latest.json`, which the lock does not cover. Withdraw the scan in `latest.json`, with an account admin's credentials:
   1. Download `latest.json`.
@@ -190,20 +191,31 @@ The `track` job needs the previous scan's folder to start from. A `restore` comm
 - `.gitattributes` is written from the scanner's own constant (`dataAttributes` in `track.ts`). It is the same in every scan, so it needs no copy in the bucket.
 - So that this always works, the planner refuses a list file that is not exactly one line of JSON and a newline (no CRLF, no byte-order mark, no space around it): it could never be rebuilt from its line. Every list on the data branch today is in that shape.
 - Everything is downloaded and checked against `scan.json` (each file's sha256 and size), and every list against its own sha256, before anything is written. It writes only into a new or empty folder, and refuses a list path outside `lists/`.
+- A request answered 429 or 5xx, or whose connection fails or times out, is sent again, up to 5 attempts in all.
 
-`node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<folder>` (`src/radar-restore.ts`) does this, and is applied in 2A so it can be tried against the bucket during dual-write.
+`node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<folder>` (`src/radar-restore.ts`) does this.
 
-The folder then digests to the previous manifest's `tree`, so the scanner's check of the previous scan passes, with two exceptions to plan for:
+**What the tracker starts from is authenticated.** `scan.json` comes from the same bucket as the files, so matching it shows only that they belong together, not who wrote them. The Track workflow runs `restore --require-signature`, which writes nothing, so that there is no scan, unless:
 
-- **The first restored run.** Checked on 26 December 2026: the restored scan of 18 December has 34,521 files against 34,522 in its manifest, and with the branch's `README.md` added its digest is exactly the manifest's. The data branch's `README.md` was part of the last git scan's `tree` and is not restored, so that run records an unclean start once. Every later manifest is made from a restored folder, so the runs after it are clean.
+- the manifest's signature verifies with cosign: this repository's Track workflow on `main`, at the scanner commit the manifest names;
+- the manifest is of the scan `latest.json` names;
+- every file it lists is there with its sha256;
+- the whole folder has its digest. The lists about to be skipped are counted in, so a vendor kept off since that scan does not stop the next one.
+
+Whatever is signed, and without the option too, `restore` refuses an endpoint record whose id is not its address's, or whose `file` is not its own list (`lists/<xx>/<host>-<id>.json`). The scan reads, rewrites and removes the file a record names. Pointed at the private data beside the folder, it would have published a private server's tool names as a public server's changes. The scan checks again by itself that no record names a file outside `lists/`, and no path it uses can leave the data folder.
+
+The restored folder then digests to the previous manifest's `tree`, so the scan's own check of the previous scan passes, with three exceptions:
+
+- **The first restored run.** `restore` counts the missing README's sha256 in for this one scan, known by the sha256 of its manifest, so its signature and every other file are checked like any other scan's (they verified on 26 December 2026). The folder itself is one file short. The data branch's `README.md` was part of the last git scan's `tree` and is not restored, so that run records an unclean start once. Every later manifest is made from a restored folder, so the runs after it are clean.
+- **A list was skipped.** The run after a vendor becomes kept off starts from a folder without its lists, so it records an unclean start once too.
 - **Evidence.** The bucket keeps evidence by content hash, not by its path in the folder. Before the tracker writes evidence into the data folder, either keep it outside the folder that `tree` covers, or record each file's path in `scan.json` so `restore` can put it back.
 
 ### Phase 2B: the switch (applied)
 
 The workflow is [`.github/workflows/track.yml`](../../.github/workflows/track.yml). What changed from 2A:
 
-- **`track`:** "Restore the latest scan" (`restore --from=https://data.stackduke.com --to=tracker-data`) takes the place of the data branch's checkout. "Commit what changed" is gone, and with it the job's `contents: write`. The hand-off ("Hand the scan on") runs whenever the scan succeeded on `main`, and its success is the job's output (`scanned`), in place of the data commit.
-- **`sign`:** takes the folder from the `scan` artifact. `check-before-signing --folder-only` checks that the manifest is this run's, that the folder matches it, and that nothing in it is outside what a scan leaves: no signature, no `.git`, no README, no other file. There is no commit to compare, so the `git diff` part has no counterpart.
+- **`track`:** "Restore the latest scan" (`restore --from=https://data.stackduke.com --to=tracker-data --require-signature`) takes the place of the data branch's checkout, after the sign-in steps, so an outage of the bucket cannot cost those. "Commit what changed" is gone, and with it the job's `contents: write`. The hand-off ("Hand the scan on") runs whenever the scan succeeded on `main`, and its success is the job's output (`scanned`), in place of the data commit.
+- **`sign`:** takes the folder from the `scan` artifact. `check-before-signing --folder-only` checks that the manifest is this run's, that the folder matches it, and that nothing in it is outside what a scan leaves: no signature, no `.git`, no README, no `watched/`, no link, no other file. **One protection of the git check has no counterpart.** It compared the scan's commit with the one before, so it refused a file the scan had changed or removed without listing it. Here there is nothing to compare: a file changed during the scan by something other than the tracker, before the manifest was written, is part of the digest the scan makes, and is signed as if it had been there. What stands in its way is that the folder was a signed scan's when the scan began, and that only the tracker's own code runs in between.
 - **`publish-signature`** is gone. **`upload`** and the hand-off no longer depend on `RADAR_UPLOAD`; the variable can be deleted.
 - **The data branch** gets its last commit by hand: a README pointing to `https://data.stackduke.com` and [../data-layout.md](../data-layout.md) (decision 6, setup step 9). It is then frozen: never rewritten, never deleted (the ruleset "Protect data history" blocks both).
 
@@ -222,16 +234,22 @@ Four things the plan did not spell out, settled when it was applied:
 
 **Gaps.** The first scan after the switch starts from 18 December. The uploader's limit of 8 days counts from the start of the scan being published, not from the scan before it, so a gap of any length does not stop it. The same holds later: a day whose run failed is a day with no scan, and the next scan starts from the last one published.
 
-**A scan published late.** "Re-run failed jobs" on a run whose `sign` or `upload` job failed publishes that scan from its artifacts, within 7 days. If a newer scan was published in the meantime, the late one is listed in `latest.json` and `scan` stays where it is. The newer scan did not start from it, so changes seen only in the late scan are in that scan's files alone.
+**A scan published late.** When `sign` or `upload` failed, re-running that one job publishes the run's scan from its artifacts, while they last (7 days). "Re-run failed jobs" does the same only when `track` is green. When `track` is red as well, for a lost sign-in say, it scans again, and the new scan takes the artifact's place. If a newer scan was published in the meantime, the late one is listed in `latest.json` and `scan` stays where it is. The newer scan did not start from it, so changes seen only in the late scan are in that scan's files alone.
 
-**Order at go-live:**
+**Order at go-live.** Each step waits on the one before it.
 
 1. Merge this change to `main`.
-2. Run Track by hand once (Actions → Track → Run workflow, from `main`), and check that all three jobs pass, that `latest.json` names the new scan, and that its manifest says `"previous": { "verified": false, "reason": "folder changed since that scan" }`.
-3. Switch the site to the bucket: `RADAR_DATA_SOURCE` to `r2`, in stackduke-web's `wrangler.jsonc` and as a Workers Builds variable. This may also be done before step 1, since both sources hold the scan of 18 December.
-4. Commit the data branch's last README.
-5. Delete the variable `RADAR_UPLOAD`.
-6. After the next daily run, check that its manifest says `previous.verified: true`.
+2. Run Track by hand once (Actions → Track → Run workflow, from `main`). It is good when all three jobs pass, `latest.json` names the new scan, and the scan's `manifest.json` says `"previous": { "verified": false, "reason": "folder changed since that scan", "run": "50277555304", … }`.
+3. In Cloudflare, add the build variable `RADAR_DATA_SOURCE` = `r2` to the Worker `stackduke-web` (Settings → Build → Variables and secrets).
+4. Merge the change of `RADAR_DATA_SOURCE` from `git` to `r2` in stackduke-web's `wrangler.jsonc`. That starts a build, so the pages and the Worker switch together, onto the new scan.
+5. Check that the pages and `/api/tracker` show the same scan, the new one: the build log names it (`[tracker] scan <id> from https://data.stackduke.com`), and `/api/tracker` answers its `generatedAt`, without `X-Radar-Stale-Since`.
+6. Commit the data branch's last README.
+7. After the next daily run, check that its manifest says `previous.verified: true`. Then delete the variable `RADAR_UPLOAD`.
+
+**Other readers of the data branch.** They keep working on the branch as it was on 18 December, and show nothing newer until they are changed:
+
+- Radar's MCP connector (`apps/radar-mcp` in stackduke-platform) reads `feed.json` from the branch. It is being changed separately.
+- `src/history.ts` in stackduke-intelligence, an internal report tool, reads the branch's history. It stays on the frozen branch for now.
 
 ### The backfill job
 

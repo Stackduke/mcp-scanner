@@ -23,18 +23,18 @@ Scans up to 18 December 2026 are also on this repository's `data` branch, now fr
 2. **The manifest was signed by this repository's `track.yml` workflow on `main`,** at the scanner commit the manifest names, and the signing was logged publicly at that time.
 3. **That scan started from the previous scan's signed folder, unchanged.** Before it changes anything, each scan checks the folder it starts from against the previous signed manifest, and records the answer, signed, in `previous`.
 
-   If someone changed a file between two scans, the next scan records `"verified": false` with a reason, and every check of that scan fails. Without this step, the next scan would hash the edited file and sign it as its own.
+   Since the scans start from the bucket, the check comes in two steps. A scan whose signature does not verify, or whose files are not exactly the ones signed, is not started from at all, so that day has no scan. The scan then checks the restored folder itself. If it differs, it records `"verified": false` with a reason, and every check of that scan fails. Without this step, the next scan would hash the edited file and sign it as its own.
 
 What it does **not** show:
 
-- **That this is the latest scan.** An older scan, with its manifest and signature, stays validly signed. Someone could hand you one, or point `latest.json` at one. Check that the scan date and run ID printed are the ones you expect. The repository's Actions history lists every run. `verify-manifest` adds a note when a scan is two or more days old.
+- **That this is the latest scan.** An older scan, with its manifest and signature, stays validly signed. Someone could hand you one, or point `latest.json` at one. Check that the scan date and run ID printed are the ones you expect. `https://data.stackduke.com/latest.json` lists every published scan, newest first. The repository's Actions history is no complete list: runs of December 2026 are missing from it. `verify-manifest` adds a note when a scan is two or more days old.
 - **That no file was ever changed outside the tracker in the past.** Point 3 checks one step back. An edit made before an earlier scan is recorded in that scan's manifest (`previous.verified: false`), not in today's. Each manifest's `previous.run` and `previous.manifestSha256` name the scan before it, so the chain can be followed back through `scans/<scan-id>/manifest.json`.
 - **That the code at that commit was reviewed.** The signature names a commit on `main`. Its value depends on what can reach `main`, and the commit is public, so anyone can read it.
 - **That the scanner read each server correctly.** The method version says which rules were used, and [METHOD.md](METHOD.md) describes them.
 
-The very first signed scan has no signed scan before it, so its own check fails on point 3 (`previous.reason: "no manifest"`). So does a scan that follows a day whose signing failed (`"not signed"`), or a scan that could not run cosign (`"not checked"`, which says nothing either way about the signature). The next scan after a clean signed one passes again.
+The very first signed scan has no signed scan before it, so its own check fails on point 3 (`previous.reason: "no manifest"`). So did a scan that followed a day whose signature was not committed (`"not signed"`: the scan of 18 December 2026, for one), while scans started from the data branch. The next scan after a clean signed one passes again.
 
-The first scan after 18 December 2026 fails on point 3 as well, once, with `"folder changed since that scan"`: it started from a folder restored from the bucket, which lacks the data branch's `README.md`.
+The first scan after 18 December 2026 fails on point 3 as well, once, with `"folder changed since that scan"`: it started from a folder restored from the bucket, which lacks the data branch's `README.md`. The same happens once after a vendor is kept off, since its lists are left out.
 
 Anything in the data folder that is not a plain file, a link for example, is never followed. A scan removes it before it writes anything, and records an unclean start (`"folder changed since that scan"`).
 
@@ -45,11 +45,11 @@ You need Node 22.18 or later and [cosign](https://docs.sigstore.dev/cosign/syste
 ```sh
 git clone https://github.com/Stackduke/mcp-scanner.git
 cd mcp-scanner
-node src/radar-cli.ts restore --from=https://data.stackduke.com --to=tracker-data
+node src/radar-cli.ts restore --from=https://data.stackduke.com --to=tracker-data --require-signature
 npm run scan -- verify-manifest --data=tracker-data
 ```
 
-`restore` rebuilds the folder of the latest scan from the bucket, checking each file as it goes, and says whether the folder matches the scan's manifest. If it skipped a list (a vendor whose terms have since been found to forbid publishing about it), the folder no longer matches, and the check says so.
+`restore` rebuilds the folder of the latest scan from the bucket, and writes it only if the signature verifies and the files are exactly the ones signed. If it skipped a list (a vendor whose terms have since been found to forbid publishing about it), the folder no longer matches, and the check says so.
 
 `verify-manifest` prints the run, the scanner commit and the method version. It then checks the whole folder, and each file the scan wrote, against the manifest, and has cosign check the signature. It exits 0 only if every check passes.
 
@@ -82,7 +82,7 @@ For any earlier scan, the signature can be checked without a folder. Take `manif
 
 ## Scans on the data branch
 
-Scans from 26 November to 18 December 2026 can also be checked from git, each as it was committed. A scan's own commit has an unsigned manifest, and the commit after it has the signature.
+Scans from 26 November to 18 December 2026 can also be checked from git, each as it was committed. A scan's own commit has an unsigned manifest, and the commit after it has the signature. The scan of 17 December has none there: only the bucket has its signature (`scans/2026-12-17T110018Z/manifest.sigstore.json`).
 
 ```sh
 git clone --branch data --single-branch https://github.com/Stackduke/mcp-scanner.git data-branch
