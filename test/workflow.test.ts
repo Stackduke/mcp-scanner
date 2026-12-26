@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync,
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { lookAgainMinutes } from "../src/track.ts";
 
 /** The daily workflow, read as text: the workflow's own header, and each job's block by name. */
 const text = readFileSync(new URL("../.github/workflows/track.yml", import.meta.url), "utf8");
@@ -18,46 +19,70 @@ function permissionsOf(block: string): string[] | null {
   return match ? (match[1] as string).split("\n").map((line) => line.replace(/#.*/, "").trim()).filter(Boolean).sort() : null;
 }
 
-test("only the sign job may ask for an identity token, and it cannot push; the job that pushes the signature holds no token", () => {
-  assert.deepEqual([...jobs.keys()], ["track", "sign", "publish-signature", "upload"]);
+test("only the sign job may ask for an identity token, and no job of the workflow can write to the repository", () => {
+  assert.deepEqual([...jobs.keys()], ["track", "sign", "upload"]);
   for (const [name, block] of jobs) if (name !== "sign") assert.ok(!block.includes("id-token"), name);
   assert.ok(!header.includes("id-token"), "not at the workflow's level either");
+  assert.match(header, /\npermissions:\n {2}contents: read\n\n/, "the workflow's own permissions: read, and nothing else");
+  assert.deepEqual(permissionsOf(job("track")), ["contents: read", "issues: write"]);
   assert.deepEqual(permissionsOf(job("sign")), ["contents: read", "id-token: write"]);
-  assert.deepEqual(permissionsOf(job("publish-signature")), ["contents: write"]);
-  // The scan job keeps the workflow's permissions, which have no id-token, and gets none of its own.
-  assert.equal(permissionsOf(job("track")), null);
-  assert.ok(!/secrets\./.test(job("sign")) && !/secrets\./.test(job("publish-signature")), "the signing jobs hold no secrets");
-  assert.match(job("sign"), /upload-artifact@/);
-  assert.match(job("publish-signature"), /download-artifact@/);
+  assert.deepEqual(permissionsOf(job("upload")), ["contents: read"]);
+  assert.doesNotMatch(text, /\n +contents: write/);
+  assert.ok(!/secrets\./.test(job("sign")), "the signing job holds no secrets");
 });
 
-test("only a run on main pushes scan data, so the data branch never holds data the signature cannot name", () => {
-  const commit = /- name: Commit what changed\n(?: {8}.*\n)+/.exec(job("track"))?.[0] ?? assert.fail("no commit step");
-  assert.match(commit, /if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' && /);
+test("no job pushes to the data branch or reads it: the one push is the private data's, to its own repository", () => {
+  const track = workflow("track.yml");
+  assert.deepEqual([...track.code.matchAll(/ push .*/g)].map((match) => match[0]), [' push -q "https://github.com/Stackduke/stackduke-intelligence.git" HEAD:tracker-private']);
+  assert.match(stepOf(job("track"), "Commit the private data"), /HEAD:tracker-private\n/);
+  assert.doesNotMatch(track.code, /HEAD:data|ref: data\b|data-commit|RADAR_UPLOAD/);
+  // Every checkout but the private data's is of the scanner, at the run's own commit.
+  assert.deepEqual([...track.code.matchAll(/\n {10}ref: (.+)/g)].map((match) => match[1]), ["tracker-private"]);
+});
+
+test("the scan starts from the latest scan in the bucket, and never runs without it", () => {
+  const track = job("track");
+  const restore = stepOf(track, "Restore the latest scan");
+  assert.match(restore, /\n {8}id: restore\n {8}timeout-minutes: 5\n {8}run: node src\/radar-cli\.ts restore --from=https:\/\/data\.stackduke\.com --to=tracker-data\n/);
+  assert.doesNotMatch(restore, /\n {8}(if|continue-on-error|env):/, "it needs no key, and its failure is not passed over");
+  // A scan from an empty folder would be signed and published as the newest, with no history. Steps that run
+  // whatever failed before them (!cancelled()) need the check spelled out.
+  const scan = stepOf(track, "Scan");
+  assert.match(scan, /\n {8}if: \$\{\{ !cancelled\(\) && steps\.restore\.outcome == 'success' \}\}\n/);
+  assert.ok(track.indexOf("- uses: actions/setup-node@") < track.indexOf("- name: Restore the latest scan\n") && track.indexOf("- name: Restore the latest scan\n") < track.indexOf("- name: Scan\n"));
+});
+
+test("only a run on main hands its scan on, so nothing is published that the signature cannot name", () => {
   // Nor does a run from another branch send the private notice, or make the key for, or push, the private data.
-  for (const name of ["Private notice", "Key for saving the private data", "Commit the private data"]) {
-    const step = new RegExp(`- name: ${name}\\n(?: {8}.*\\n)+`).exec(job("track"))?.[0] ?? assert.fail(`no step ${name}`);
-    assert.match(step, /\n {8}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' && /, name);
+  for (const name of ["Private notice", "Key for saving the private data", "Commit the private data", "Check the scan folder holds no links"]) {
+    assert.match(stepOf(job("track"), name), /\n {8}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' && /, name);
   }
-  assert.match(job("sign"), /if: \$\{\{ !cancelled\(\) && needs\.track\.outputs\.data-commit != '' \}\}/);
+  assert.match(job("track"), /\n {4}outputs:\n {6}#.*\n {6}scanned: \$\{\{ steps\.hand-on\.outcome == 'success' \}\}\n/);
+  assert.match(job("sign"), /\n {4}needs: track\n {4}if: \$\{\{ !cancelled\(\) && needs\.track\.outputs\.scanned == 'true' \}\}\n/);
 });
 
-test("the scan's commit is checked before it is signed, and every action is pinned to a full commit", () => {
+test("the scan's folder is checked before it is signed, and every action is pinned to a full commit", () => {
   const sign = job("sign");
-  assert.ok(sign.indexOf("check-before-signing") < sign.indexOf("cosign sign-blob"), "checked first");
-  assert.match(sign, /fetch-depth: 2/);
-  // The artifact is unpacked outside the data checkout, and only the signature file is copied in.
-  const publish = job("publish-signature");
-  assert.match(publish, /name: manifest-signature\n {10}path: \$\{\{ runner\.temp \}\}\/signature\n/);
-  assert.doesNotMatch(publish, /path: tracker-data\n(?! {10}persist)/);
-  assert.match(publish, /cp "\$RUNNER_TEMP\/signature\/manifest\.sigstore\.json" tracker-data\/manifest\.sigstore\.json/);
+  const order = ["- name: Take the scan from the track job to sign\n", "- name: Check the scan's folder before signing it\n", "- name: Sign the manifest\n", "- name: Hand the signature to the upload job\n"].map((step) => sign.indexOf(step));
+  assert.ok(order[0] as number > 0);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "taken, checked, signed, handed on");
+  // The artifact is unpacked outside the checkout, whose code this job runs.
+  assert.match(sign, /download-artifact@.*\n {8}with:\n {10}name: scan\n {10}path: \$\{\{ runner\.temp \}\}\/scan\n/);
+  assert.match(stepOf(sign, "Check the scan's folder before signing it"), /run: node src\/cli\.ts check-before-signing --data="\$RUNNER_TEMP\/scan" --run-id="\$RUN_ID" --folder-only\n {8}env:\n {10}RUN_ID: \$\{\{ github\.run_id \}\}\n/);
+  assert.match(sign, /cosign sign-blob --yes --bundle "\$RUNNER_TEMP\/signature\/manifest\.sigstore\.json" "\$RUNNER_TEMP\/scan\/manifest\.json"\n/);
   // cosign is installed whenever the scan runs, so a failed sign-in step cannot make a good signature look bad.
   assert.match(job("track"), /- name: Install cosign to check the previous signature\n {8}if: \$\{\{ !cancelled\(\) \}\}\n/);
-  // A scan that started from an unclean folder must still have its signature published, or signing never recovers.
-  assert.match(job("publish-signature"), /verify-manifest --data=tracker-data --repo="\$REPOSITORY" --this-scan-only\n/);
   const uses = [...text.matchAll(/uses: (\S+)/g)].map((match) => match[1] as string);
   assert.ok(uses.length > 0);
   for (const action of uses) assert.match(action, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/, action);
+});
+
+test("the scan's own limits, the restore and the hand-off fit in the track job's time", () => {
+  const minutes = (block: string, indent: number) => Number(new RegExp(`\\n {${indent}}timeout-minutes: (\\d+)\\n`).exec(block)?.[1] ?? assert.fail("no limit"));
+  const track = job("track");
+  const budget = Number(/--budget-minutes=(\d+)/.exec(stepOf(track, "Scan"))?.[1]);
+  const longest = minutes(stepOf(track, "Restore the latest scan"), 8) + budget + lookAgainMinutes + minutes(stepOf(track, "Hand the scan on"), 8);
+  assert.ok(longest + 5 <= minutes(track, 4), `${longest} minutes and the short steps`);
 });
 
 /** Every workflow, read as text: its header, and each job's block by name with comment lines taken out. */
@@ -96,39 +121,35 @@ test("the R2 key reaches only the upload and backfill jobs, the scratch bucket's
 test("the track job holds no R2 key and no identity token; the upload job runs on main after signing, and needs the signature", () => {
   assert.doesNotMatch(job("track"), /R2_|r2-|id-token/);
   const upload = workflow("track.yml").jobs.get("upload") ?? assert.fail("no upload job");
-  // Off until RADAR_UPLOAD is "on", once the scratch-bucket check, the bucket lock and the backfill are done.
-  assert.match(upload, /\n {4}needs: \[track, sign\]\n {4}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' && needs\.sign\.result == 'success' && vars\.RADAR_UPLOAD == 'on' \}\}\n/);
+  assert.match(upload, /\n {4}needs: \[track, sign\]\n {4}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' && needs\.sign\.result == 'success' \}\}\n/);
   assert.match(upload, /\n {8}run: node src\/radar-cli\.ts publish --data="\$RUNNER_TEMP\/scan" --require-signature --bucket=radar\n/);
-  // The artifacts are unpacked outside the checkout; nothing from them is run.
+  // The artifacts are unpacked outside the checkout, and only the signature file is copied in; nothing from them is run.
   assert.match(upload, /name: scan\n {10}path: \$\{\{ runner\.temp \}\}\/scan\n/);
   assert.match(upload, /name: manifest-signature\n {10}path: \$\{\{ runner\.temp \}\}\/signature\n/);
-  // Dual-write: nothing waits on the upload, so a failed upload leaves the data branch's commit and signature as they are.
-  for (const [name, block] of workflow("track.yml").jobs) assert.doesNotMatch(block, /needs: .*upload/, name);
-  assert.match(job("publish-signature"), /\n {4}needs: \[track, sign\]\n/);
-  // The scan is handed on only when it was committed, uploads are on and the folder holds no link, without git's
-  // folder; it cannot hang the job, and a failure there fails the upload, not the scan.
-  const handOff = stepOf(job("track"), "Hand the scan to the upload job");
-  assert.match(handOff, /if: \$\{\{ !cancelled\(\) && steps\.commit\.outputs\.commit != '' && vars\.RADAR_UPLOAD == 'on' && steps\.no-links\.outcome == 'success' \}\}\n {8}continue-on-error: true\n {8}timeout-minutes: 10\n/);
+  assert.match(upload, /cp "\$RUNNER_TEMP\/signature\/manifest\.sigstore\.json" "\$RUNNER_TEMP\/scan\/manifest\.sigstore\.json"/);
+  // The scan is handed on whenever it succeeded and its folder holds no link. The artifact is its only copy until it
+  // is published, so a failure in either step fails the run; it cannot hang the job.
+  const handOff = stepOf(job("track"), "Hand the scan on");
+  assert.match(handOff, /\n {8}id: hand-on\n {8}if: \$\{\{ !cancelled\(\) && steps\.no-links\.outcome == 'success' \}\}\n {8}timeout-minutes: 10\n/);
   const noLinks = stepOf(job("track"), "Check the scan folder holds no links");
-  assert.match(noLinks, /id: no-links\n {8}if: \$\{\{ !cancelled\(\) && steps\.commit\.outputs\.commit != '' && vars\.RADAR_UPLOAD == 'on' \}\}\n {8}continue-on-error: true\n/);
+  assert.match(noLinks, /id: no-links\n {8}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' && steps\.scan\.outcome == 'success' \}\}\n/);
+  assert.doesNotMatch(handOff + noLinks, /continue-on-error/);
   // After the sign-in issues, so a slow artifact service can never cost them; before the sign-ins are forgotten.
-  const order = ["Tell a person about sign-ins", "Check the scan folder holds no links", "Hand the scan to the upload job", "Forget the sign-ins"].map((name) => job("track").indexOf(`- name: ${name}\n`));
+  const order = ["Tell a person about sign-ins", "Check the scan folder holds no links", "Hand the scan on", "Forget the sign-ins"].map((name) => job("track").indexOf(`- name: ${name}\n`));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.ok(order[0] as number > 0);
-  // The link check itself, run as the workflow runs it: a link anywhere but under .git fails it.
+  // The link check itself, run as the workflow runs it: a link anywhere fails it.
   const script = /run: (.+)\n/.exec(noLinks)?.[1] ?? assert.fail("no script");
   const scratch = mkdtempSync(path.join(tmpdir(), "links-"));
   try {
     mkdirSync(path.join(scratch, "tracker-data", "lists", "ab"), { recursive: true });
-    mkdirSync(path.join(scratch, "tracker-data", ".git"));
     writeFileSync(path.join(scratch, "tracker-data", "lists", "ab", "a.json"), "{}\n");
-    symlinkSync("/etc/hostname", path.join(scratch, "tracker-data", ".git", "ok"));
     const run = () => spawnSync("bash", ["-e", "-c", script], { cwd: scratch, encoding: "utf8" }).status;
     assert.equal(run(), 0);
     symlinkSync("/etc/hostname", path.join(scratch, "tracker-data", "lists", "ab", "b.json"));
     assert.notEqual(run(), 0);
   } finally { rmSync(scratch, { recursive: true, force: true }); }
-  assert.match(handOff, /path: \|\n {12}tracker-data\/\n {12}!tracker-data\/\.git\/\*\*\n/);
+  assert.match(handOff, /\n {10}path: tracker-data\/\n/);
   assert.match(handOff, /include-hidden-files: true/);
   // --unsigned is for a scratch bucket by hand; no workflow uses it.
   for (const [file, { code }] of workflows) assert.doesNotMatch(code, /--unsigned/, file);
