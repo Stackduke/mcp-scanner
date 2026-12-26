@@ -1,8 +1,8 @@
 # 0001: Radar's history and evidence move from git to Cloudflare R2
 
-- Status: accepted. Phase 1 (the layout, the uploader, the backfill) is in. Phase 2A (dual-write: each signed scan is also uploaded, with the `restore` command, the backfill workflow and the scratch-bucket check) is applied but off until `RADAR_UPLOAD` is set. Phase 2B (the switch) is described below and not applied.
+- Status: accepted and applied. Phase 1 (the layout, the uploader, the backfill) and phase 2A (dual-write) ran from 27 November 2026. Phase 2B (the switch) is the change that carries this line: once it is on `main`, the scanner starts from the bucket, publishes there, and commits nothing to the `data` branch.
 - Date: 26 November 2026
-- Deadline: phase 2 live by about **5 December 2026**. The fallback below must be ready to apply by about 8 December, in case it slips.
+- Deadline: phase 2 live by about 5 December 2026. Missed: the last scan that fitted on the `data` branch is that of 18 December (`endpoints.jsonl` at 104,678,525 bytes, against a limit of 104,857,600). The runs of 24, 25 and 26 December scanned, then failed at the push ("this exceeds GitHub's file size limit of 100.00 MB"), so those scans were lost. The bucket holds every scan up to 18 December.
 
 ## The problem
 
@@ -127,7 +127,7 @@ Reads by the public go through Cloudflare's cache, so most never reach R2. Even 
 
 - **Phase 1** changes nothing that runs: the new commands are not called by any workflow. Reverting this change removes them.
 - **Phase 2A, dual-write.** Set `RADAR_UPLOAD` to anything but `on` (or delete it), and the upload job is skipped from the next run. The data branch is untouched by 2A throughout, so nothing else needs undoing; what was uploaded stays in the bucket.
-- **Phase 2B, the switch.** Revert the workflow change and the tracker commits to the `data` branch again. The branch resumes from its frozen state; the scans made in between stay in R2 and can be restored into it with the `restore` command. The 100 MB limit then applies again, so the fallback below would be needed too.
+- **Phase 2B, the switch.** Reverting it does not bring Radar back by itself: the tracker would commit to the `data` branch again, and GitHub would refuse the push as it did from 24 December, so the fallback below would be needed too. The branch would resume from its frozen state; the scans made in between stay in R2 and can be restored into it with the `restore` command. A run that goes wrong after the switch is safer to fix forward. A failed job leaves `latest.json` naming the last good scan, and a bad scan is withdrawn (below).
 - **Phase 2, the site.** Keep the site's archive reader behind a switch for the first week, so the site can go back to the `data` branch by changing one setting.
 - **A bad scan was published.** Its objects stay (the lock keeps them), but readers follow `latest.json`, which the lock does not cover. Withdraw the scan in `latest.json`, with an account admin's credentials:
   1. Download `latest.json`.
@@ -143,18 +143,18 @@ Have this ready to apply by about 8 December, so it can ship before the push fai
 
 ## Phase 2: the workflow change
 
-It goes in two steps, so the data branch stays the record until the bucket has been shown to work.
+It went in two steps, so the data branch stayed the record until the bucket had been shown to work.
 
-### Phase 2A: dual-write (applied, off until `RADAR_UPLOAD` is `on`)
+### Phase 2A: dual-write (applied from 27 November 2026 until the switch)
 
-The Track workflow starts from the data branch and commits to it exactly as before. After signing, a new `upload` job also publishes the scan to `radar`:
+As it was while dual-write ran. The Track workflow starts from the data branch and commits to it exactly as before. After signing, a new `upload` job also publishes the scan to `radar`:
 
 - **`track`** commits the scan as before. While `RADAR_UPLOAD` is `on`, it then hands the committed folder on as the artifact `scan` (without `.git`, with `.gitattributes`), after "Tell a person about sign-ins" and within ten minutes. `upload-artifact` follows links and the artifact is public, so a folder holding any link (outside `.git`) is not handed on. It holds no R2 key and no OIDC token. If the hand-off fails or is cut off, the step is allowed to fail, the commit stands, and the upload job fails for want of the artifact.
 - **`sign`** and **`publish-signature`** are unchanged: the signature is checked against the data commit, then committed to the data branch.
 - **`upload`** needs `track` and `sign`, and runs only on `main`, only when signing succeeded, and only when the repository variable `RADAR_UPLOAD` is `on`. It checks out the scanner from the run's own commit, downloads `scan` and `manifest-signature` outside the checkout, copies the one signature file into the scan, and runs `publish --require-signature --bucket=radar`. That checks the signature, the folder's digest, every file's sha256 and the privacy rules before anything is sent.
 - **Failure.** Nothing waits on `upload`. A failed upload leaves the data branch's commit and signature as they are, and shows as a failed job in a red run. "Re-run failed jobs" runs it again from the same artifacts, which are kept 7 days (an upload refuses a scan more than 8 days old).
 
-Permissions, by job:
+Permissions, by job, during dual-write (for those since the switch, see [Phase 2B](#phase-2b-the-switch-applied)):
 
 | Job | Permissions | Secrets | Why |
 | --- | --- | --- | --- |
@@ -165,7 +165,7 @@ Permissions, by job:
 | `backfill` (Radar backfill) | `contents: read` | the same two, same environment | reads the data branch's history; writes to `radar`. |
 | `preflight` (Radar pre-flight) | `contents: read` | `R2_PREFLIGHT_ACCESS_KEY_ID`, `R2_PREFLIGHT_SECRET_ACCESS_KEY` (environment `r2-preflight`) | writes test objects to the scratch bucket `radar-preflight` only. |
 
-`test/workflow.test.ts` pins each row: which jobs may name which keys and environments, that those jobs have only `contents: read` and run only on main, and that `track` holds no R2 key and no `id-token`.
+`test/workflow.test.ts` pins each row as it is now: which jobs may name which keys and environments, that those jobs have only `contents: read` and run only on main, and that `track` holds no R2 key and no `id-token`.
 
 **Order of the steps.** Each step waits on the one before it.
 
@@ -195,89 +195,43 @@ The `track` job needs the previous scan's folder to start from. A `restore` comm
 
 The folder then digests to the previous manifest's `tree`, so the scanner's check of the previous scan passes, with two exceptions to plan for:
 
-- **The first restored run.** The data branch's `README.md` was part of the last git scan's `tree` and is not restored, so that run records an unclean start once. Every later manifest is made from a restored folder, so the runs after it are clean.
+- **The first restored run.** Checked on 26 December 2026: the restored scan of 18 December has 34,521 files against 34,522 in its manifest, and with the branch's `README.md` added its digest is exactly the manifest's. The data branch's `README.md` was part of the last git scan's `tree` and is not restored, so that run records an unclean start once. Every later manifest is made from a restored folder, so the runs after it are clean.
 - **Evidence.** The bucket keeps evidence by content hash, not by its path in the folder. Before the tracker writes evidence into the data folder, either keep it outside the folder that `tree` covers, or record each file's path in `scan.json` so `restore` can put it back.
 
-### Phase 2B: the switch (not applied)
+### Phase 2B: the switch (applied)
 
-A separate change, after dual-write has run for a few days. Its diff:
+The workflow is [`.github/workflows/track.yml`](../../.github/workflows/track.yml). What changed from 2A:
 
-- **`track`:** the "Check out the data branch" step becomes "Restore the latest scan" (`restore --from=https://data.stackduke.com --to=tracker-data`). The "Commit what changed" step goes, and with it the job's `contents: write` (it keeps `issues: write` for sign-in issues). The `data-commit` output is replaced by a "the scan finished" output for `sign`, and the hand-off to the upload job runs whenever the scan succeeded.
-- **`sign`:** takes the folder from the `scan` artifact instead of checking out the data commit. `check-before-signing` today compares the commit with the one before it (`git diff`). It gets a folder-only variant: the manifest is this run's, the folder matches it, and nothing in it is outside what a scan writes. There is no commit to compare, so the `git diff` part has no counterpart.
-- **`publish-signature`** goes. **`upload`** and the hand-off no longer depend on `RADAR_UPLOAD`; the variable is deleted.
-- **The data branch** gets its last commit by hand: a README pointing to `https://data.stackduke.com` and [../data-layout.md](../data-layout.md) (decision 6, setup step 9). The branch is then frozen: never rewritten, never deleted.
-- **Tests:** `workflow.test.ts` pins that no job pushes to `data`, and that `sign` checks the folder before it signs.
+- **`track`:** "Restore the latest scan" (`restore --from=https://data.stackduke.com --to=tracker-data`) takes the place of the data branch's checkout. "Commit what changed" is gone, and with it the job's `contents: write`. The hand-off ("Hand the scan on") runs whenever the scan succeeded on `main`, and its success is the job's output (`scanned`), in place of the data commit.
+- **`sign`:** takes the folder from the `scan` artifact. `check-before-signing --folder-only` checks that the manifest is this run's, that the folder matches it, and that nothing in it is outside what a scan leaves: no signature, no `.git`, no README, no other file. There is no commit to compare, so the `git diff` part has no counterpart.
+- **`publish-signature`** is gone. **`upload`** and the hand-off no longer depend on `RADAR_UPLOAD`; the variable can be deleted.
+- **The data branch** gets its last commit by hand: a README pointing to `https://data.stackduke.com` and [../data-layout.md](../data-layout.md) (decision 6, setup step 9). It is then frozen: never rewritten, never deleted (the ruleset "Protect data history" blocks both).
 
-The first restored run records an unclean start once (the data branch's `README.md` is not restored), as described above. In outline, with action versions pinned by commit as in the rest of the workflow:
+| Job | Permissions | Secrets |
+| --- | --- | --- |
+| `track` | `contents: read`, `issues: write` | vendor tokens, sign-in app key, notice token. No R2 key, no `id-token`. |
+| `sign` | `contents: read`, `id-token: write` | none |
+| `upload` | `contents: read` | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (environment `r2-upload`, main only) |
 
-```yaml
-concurrency:
-  group: track
-  cancel-in-progress: false
+Four things the plan did not spell out, settled when it was applied:
 
-jobs:
-  track:
-    # As today, except: the data folder is restored from the latest scan instead of checked out from the
-    # data branch, nothing is committed to the data branch, and the folder is handed on as an artifact.
-    # This job holds no R2 key and no OIDC token.
-    steps:
-      # ...
-      - name: Restore the latest scan
-        run: node src/radar-cli.ts restore --from=https://data.stackduke.com --to=tracker-data
-      # ... renew, check sign-ins, scan, private notice and private commit, as today ...
-      - name: Hand the scan on
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: scan
-          path: tracker-data/
-          include-hidden-files: true # .gitattributes is part of the signed folder
-          retention-days: 7
+- **No scan without a restore.** The scan step runs even when a step before it failed, so that a lost sign-in does not cost a day. After a failed restore that would mean a scan from an empty folder, signed and published as the newest, with no history. So the scan runs only if the restore succeeded.
+- **The hand-off may not fail quietly.** In 2A the commit stood whatever happened to the artifact. Now the artifact is the scan's only copy until it is published, so a failure there fails the run, and a re-run replaces the artifact of the attempt before it.
+- **The public scan does not wait for the private data's commit.** That wait kept a server's history from leaving the public data before it reached the private repository. No published scan can hold such a server, so there is nothing left to lose.
+- **No `?` in a list's file name.** `upload-artifact` refuses a whole folder for one such name, and the tracker wrote `?` for an odd character in a host, such as `_`. The registry already lists 18 such hosts. None has listed tools yet, but the first to do so would have stopped every scan. It is `_` now.
 
-  sign:
-    needs: track
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      # As today, but the folder comes from the artifact, and the check before signing runs on the folder alone.
-      # Hands manifest.sigstore.json on as the artifact manifest-signature, as today.
+**Gaps.** The first scan after the switch starts from 18 December. The uploader's limit of 8 days counts from the start of the scan being published, not from the scan before it, so a gap of any length does not stop it. The same holds later: a day whose run failed is a day with no scan, and the next scan starts from the last one published.
 
-  upload:
-    needs: [track, sign]
-    if: ${{ !cancelled() && needs.sign.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # Only this job gets the R2 key, and only from main: the environment's deployment branches are limited to main.
-    environment: r2-upload
-    permissions:
-      contents: read
-    steps:
-      # The scanner's code from this run's commit. Nothing in the artifacts is ever run.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: "22"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: scan, path: tracker-data }
-      # Unpacked outside the folder, so the artifact can put nothing else there; only the one file is copied in.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: manifest-signature, path: "${{ runner.temp }}/signature" }
-      - run: |
-          test -f "$RUNNER_TEMP/signature/manifest.sigstore.json" && test ! -L "$RUNNER_TEMP/signature/manifest.sigstore.json"
-          cp "$RUNNER_TEMP/signature/manifest.sigstore.json" tracker-data/manifest.sigstore.json
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
-        with:
-          cosign-release: v3.1.4
-      # Verifies the signature, the folder's digest and every file's sha256 before anything is sent.
-      - name: Upload the scan
-        run: node src/radar-cli.ts publish --data=tracker-data --require-signature --bucket=radar
-        env:
-          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-```
+**A scan published late.** "Re-run failed jobs" on a run whose `sign` or `upload` job failed publishes that scan from its artifacts, within 7 days. If a newer scan was published in the meantime, the late one is listed in `latest.json` and `scan` stays where it is. The newer scan did not start from it, so changes seen only in the late scan are in that scan's files alone.
+
+**Order at go-live:**
+
+1. Merge this change to `main`.
+2. Run Track by hand once (Actions → Track → Run workflow, from `main`), and check that all three jobs pass, that `latest.json` names the new scan, and that its manifest says `"previous": { "verified": false, "reason": "folder changed since that scan" }`.
+3. Switch the site to the bucket: `RADAR_DATA_SOURCE` to `r2`, in stackduke-web's `wrangler.jsonc` and as a Workers Builds variable. This may also be done before step 1, since both sources hold the scan of 18 December.
+4. Commit the data branch's last README.
+5. Delete the variable `RADAR_UPLOAD`.
+6. After the next daily run, check that its manifest says `previous.verified: true`.
 
 ### The backfill job
 
@@ -356,5 +310,5 @@ If any check fails, do not set `RADAR_UPLOAD`. The failing line says what R2 ans
    ```
 
    What it blocks: overwriting or deleting any object under those prefixes, by the upload token, a leaked key, a lifecycle rule or an account admin, until the rule is removed (bucket → Settings → Bucket lock rules, or `wrangler r2 bucket lock remove`). That covers taking down a scan or file after it was published, too: remove the rule, delete, and put the rule back. It does not block new keys, and it does not cover `latest.json`, which every run rewrites.
-8. **`RADAR_UPLOAD`,** a repository variable (Settings → Secrets and variables → Actions → Variables), set to `on` once steps 5 to 7, the scratch-bucket check and the backfill are done. Until then the Track workflow's upload job is skipped.
+8. **`RADAR_UPLOAD`,** a repository variable (Settings → Secrets and variables → Actions → Variables), set to `on` for dual-write once steps 5 to 7, the scratch-bucket check and the backfill were done. Nothing reads it since the switch, so it can be deleted.
 9. **The data branch,** at the switch: commit a README pointing to `https://data.stackduke.com` and [../data-layout.md](../data-layout.md) as the branch's last commit (decision 6).

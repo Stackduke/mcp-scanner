@@ -1,6 +1,6 @@
 # The tracker's method, by version
 
-The tracker (the daily `track` run and its `data` branch) turns what each MCP server sends into what the data says: what each tool is counted as doing, how a check's outcome is coded, and what counts as a change. Those rules are the method. Its version is `methodVersion` in [`src/method.ts`](../src/method.ts), and it is written into:
+The tracker (the daily `track` run and the data it publishes) turns what each MCP server sends into what the data says: what each tool is counted as doing, how a check's outcome is coded, and what counts as a change. Those rules are the method. Its version is `methodVersion` in [`src/method.ts`](../src/method.ts), and it is written into:
 
 - every list file in `lists/` (`methodVersion`): the rules that gave each tool in it its kind;
 - every change record in `endpoints.jsonl` and `feed.json` (`methodVersion`): the rules that recorded the change;
