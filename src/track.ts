@@ -176,7 +176,12 @@ interface Store {
 
 const plainUrl = (url: string) => url.replace(/\/$/, "");
 
-/** The data folder's .gitattributes: every file is text with LF line endings, in the repository and in every checkout. */
+/**
+ * The data folder's .gitattributes: every file is text with LF line endings, in the repository and in every checkout.
+ * Do not change this text on its own: it counts in the digest of the whole folder that each scan signs, and
+ * `restore` works that digest out again from this constant. With other text, the last scan no longer matches, is
+ * refused, and no new scan can start.
+ */
 export const dataAttributes = "* text eol=lf\n";
 
 export async function track(options: TrackOptions): Promise<TrackSummary> {
