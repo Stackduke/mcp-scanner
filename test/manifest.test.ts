@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 import { rm } from "node:fs/promises";
-import { checkBeforeSigning, describeVerification, folderDigest, githubIssuer, readManifest, readNameStatus, signerIdentity, unaccountedChanges, verifyManifest } from "../src/manifest.ts";
+import { checkBeforeSigning, checkFolderBeforeSigning, describeVerification, folderDigest, githubIssuer, readManifest, readNameStatus, signerIdentity, unaccountedChanges, verifyManifest } from "../src/manifest.ts";
 import type { Manifest, RunCosign } from "../src/manifest.ts";
 import { methodVersion } from "../src/method.ts";
 import { takeSnapshot } from "../src/snapshot.ts";
@@ -342,6 +342,42 @@ test("the check before signing refuses another run's manifest and a commit with 
   await writeFile(path.join(dataDir, "manifest.json"), JSON.stringify(manifest));
   git("add", "-A"); git("commit", "-q", "--amend", "-m", "scan");
   assert.deepEqual(await checkBeforeSigning(dataDir, "9876543210"), ["The commit has a change the manifest does not account for: A README.md"]);
+});
+
+test("the check before signing a folder on its own refuses another run's manifest, a changed file, and any file a scan does not leave", async () => {
+  // As the track job leaves it: started from a signed scan, so the run removed that scan's signature.
+  const dataDir = await scanned();
+  assert.deepEqual(await checkFolderBeforeSigning(dataDir, "9876543210"), []);
+  assert.deepEqual(await checkFolderBeforeSigning(dataDir, "1"), ["The manifest is from run 9876543210, not this run (1)."]);
+  const outside = ["The folder holds files a scan does not leave there: 1."];
+
+  // The digest leaves out a signature and .git, so this check must see them itself.
+  await sign(dataDir);
+  assert.deepEqual(await checkFolderBeforeSigning(dataDir, "9876543210"), outside);
+  await rm(path.join(dataDir, "manifest.sigstore.json"));
+  await mkdir(path.join(dataDir, ".git"));
+  await writeFile(path.join(dataDir, ".git", "config"), "");
+  assert.deepEqual(await checkFolderBeforeSigning(dataDir, "9876543210"), outside);
+  await rm(path.join(dataDir, ".git"), { recursive: true });
+
+  // A file that rode along, with the manifest's digest edited to cover it. It is counted, never named.
+  const manifestFile = path.join(dataDir, "manifest.json");
+  const manifest = await readFile(manifestFile, "utf8");
+  for (const stray of ["README.md", "lists/notes.txt", "lists/ab/deeper/x.json", "other/x.json", "feed.json.123.partial"]) {
+    await mkdir(path.join(dataDir, path.dirname(stray)), { recursive: true });
+    await writeFile(path.join(dataDir, stray), "{}\n");
+    const { files, sha256: digest } = await folderDigest(dataDir);
+    await writeFile(manifestFile, JSON.stringify({ ...JSON.parse(manifest) as Manifest, tree: { files, sha256: digest } }));
+    assert.deepEqual(await checkFolderBeforeSigning(dataDir, "9876543210"), outside, stray);
+    await rm(path.join(dataDir, stray));
+  }
+  await writeFile(manifestFile, manifest);
+  assert.deepEqual(await checkFolderBeforeSigning(dataDir, "9876543210"), []);
+
+  await writeFile(path.join(dataDir, "feed.json"), "{}\n");
+  assert.match((await checkFolderBeforeSigning(dataDir, "9876543210")).join(" "), /feed\.json: does not match its sha256/);
+  await rm(manifestFile);
+  assert.match((await checkFolderBeforeSigning(dataDir, "9876543210")).join(" "), /There is no manifest\.json/);
 });
 
 test("hosts.json, written when a host uses up its time, is in the manifest and passes the check before signing", async () => {

@@ -311,16 +311,46 @@ const gitDiff = (dataDir: string) => new Promise<string>((resolve, reject) => {
   execFile("git", ["-C", dataDir, "diff", "--name-status", "--no-renames", "-z", "HEAD~1", "HEAD"], { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
 });
 
+const notThisRun = (manifest: Manifest, runId: string) =>
+  manifest.run?.id === runId ? [] : [`The manifest is from run ${manifest.run?.id ?? "(none)"}, not this run (${runId}).`];
+
 /**
- * The checks the workflow makes before it signs a scan's commit: the manifest was written by this run, the
- * folder matches it, and the commit changed nothing the scan does not account for.
+ * The checks made before a scan's commit is signed: the manifest was written by this run, the folder matches it,
+ * and the commit changed nothing the scan does not account for. The workflow made them while it committed each
+ * scan to the data branch, and would again if the switch to the bucket were rolled back.
  */
 export async function checkBeforeSigning(dataDir: string, runId: string, diff: (dataDir: string) => Promise<string> = gitDiff): Promise<string[]> {
   const result = await verifyManifest(dataDir, { hashesOnly: true });
   if (!result.manifest) return result.problems;
-  const problems = [...result.problems];
-  if (result.manifest.run?.id !== runId) problems.push(`The manifest is from run ${result.manifest.run?.id ?? "(none)"}, not this run (${runId}).`);
+  const problems = [...result.problems, ...notThisRun(result.manifest, runId)];
   for (const change of unaccountedChanges(result.manifest, readNameStatus(await diff(dataDir)))) problems.push(`The commit has a change the manifest does not account for: ${change}`);
+  return problems;
+}
+
+/**
+ * The files a scan leaves in a data folder, by path: the tracker's top files (track.ts), .gitattributes, the
+ * manifest, and JSON files under lists/ and watched/. The signature is not among them: the scan removes the
+ * previous one, and the new one is made only after this check.
+ */
+const scanFiles = new Set([".gitattributes", "endpoints.jsonl", "feed.json", "servers.json", "lookup.json", "registry.json", "hosts.json", manifestName]);
+const leftByScan = (relative: string) => scanFiles.has(relative) || /^(lists\/[^/]+|watched)\/[^/]+\.json$/.test(relative);
+
+/**
+ * The checks the workflow makes before it signs a scan handed on as a folder, with no commit to compare: the
+ * manifest was written by this run, the folder matches it, and it holds nothing but files a scan leaves there.
+ */
+export async function checkFolderBeforeSigning(dataDir: string, runId: string): Promise<string[]> {
+  const result = await verifyManifest(dataDir, { hashesOnly: true });
+  if (!result.manifest) return result.problems;
+  const problems = [...result.problems, ...notThisRun(result.manifest, runId)];
+  let outside = 0;
+  // Everything, .git and a signature included: the digest leaves those out, so only this check sees them.
+  for (const entry of await readdir(dataDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    if (!leftByScan(path.relative(dataDir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))) outside += 1;
+  }
+  // Counted, not named: the log is public.
+  if (outside) problems.push(`The folder holds files a scan does not leave there: ${outside}.`);
   return problems;
 }
 
