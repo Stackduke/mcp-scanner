@@ -5,7 +5,7 @@ import type { AuthorityReport } from "./authority.ts";
 import { listToolsWithFacts, userAgent } from "./client.ts";
 import { crawl } from "./crawl.ts";
 import { readSnapshot, snapshotText, writeWhole } from "./files.ts";
-import { buildManifest, checkPrevious, folderDigest, writeManifest } from "./manifest.ts";
+import { buildManifest, checkPrevious, folderDigest, insideFolder, writeManifest } from "./manifest.ts";
 import type { RunCosign } from "./manifest.ts";
 import { readRegistry } from "./registry.ts";
 import type { RegistryRead } from "./registry.ts";
@@ -13,7 +13,7 @@ import { catalog, publicList } from "./catalog.ts";
 import type { PublicServer } from "./catalog.ts";
 import { scanSignedIn, signedInServers as catalogSignedIn, tokenFor } from "./signed-in.ts";
 import type { SignedInServer } from "./signed-in.ts";
-import { buildFeed, endpointId, groupsOfPrint, listHashOf, listHashOfResult, listOnSites, lookupOf, mergeRegistry, onSites, planChecks, readPrint, recordCheck, recordSkipped, rereadVerdict, siteOf, watchedEndpoint, watchedOf } from "./tracker.ts";
+import { buildFeed, endpointId, groupsOfPrint, isListPath, listHashOf, listHashOfResult, listOnSites, lookupOf, mergeRegistry, onSites, planChecks, readPrint, recordCheck, recordSkipped, rereadVerdict, siteOf, watchedEndpoint, watchedOf } from "./tracker.ts";
 import type { CheckFacts, CheckResult, Endpoint, FeedWatched, RegistryState } from "./tracker.ts";
 
 /**
@@ -176,18 +176,28 @@ interface Store {
 
 const plainUrl = (url: string) => url.replace(/\/$/, "");
 
-/** The data folder's .gitattributes: every file is text with LF line endings, in the repository and in every checkout. */
+/**
+ * The data folder's .gitattributes: every file is text with LF line endings, in the repository and in every checkout.
+ * Do not change this text on its own: it counts in the digest of the whole folder that each scan signs, and
+ * `restore` works that digest out again from this constant. With other text, the last scan no longer matches, is
+ * refused, and no new scan can start.
+ */
 export const dataAttributes = "* text eol=lf\n";
 
 export async function track(options: TrackOptions): Promise<TrackSummary> {
   const { dataDir, environment, fetchImpl, log = () => undefined, privateDataDir } = options;
   const clock = options.now ?? (() => new Date());
   const startedAt = clock().toISOString();
-  const file = (relative: string) => path.join(dataDir, relative);
+  // Every read, write and removal goes through these two, so none can leave its folder.
+  const within = (folder: string) => (relative: string) => {
+    if (!insideFolder(relative)) throw new Error("A path leads outside the data folder, so the scan stopped.");
+    return path.join(folder, relative);
+  };
+  const file = within(dataDir);
   // What this run writes to the public folder, by path relative to it, for the manifest.
   const written = new Set<string>();
   const writePublic = async (relative: string, text: string) => { await writeWhole(file(relative), text); written.add(relative); };
-  const privateFile = (relative: string) => path.join(privateDataDir ?? "", relative);
+  const privateFile = within(privateDataDir ?? "");
 
   // Before anything changes: is the folder exactly the previous scan's, as signed? The answer is signed with
   // this scan's manifest, so a file changed between scans cannot quietly become part of this one.
@@ -196,7 +206,7 @@ export async function track(options: TrackOptions): Promise<TrackSummary> {
   // The tracker writes only plain files. Anything else (a link, say) came from elsewhere: it is removed, never
   // followed, so no write can leave the folder, and the scan goes on. Its start is already recorded as unclean.
   const { others } = await folderDigest(dataDir);
-  for (const other of others) await rm(file(other), { force: true });
+  for (const other of others) await rm(path.join(dataDir, other), { force: true });
   if (others.length) log(`${others.length} entries in the data folder were not plain files, and were removed`);
 
   const signedInServers = options.signedInServers ?? catalogSignedIn;
@@ -205,6 +215,10 @@ export async function track(options: TrackOptions): Promise<TrackSummary> {
   const byUrl = new Map(all.filter((endpoint) => !endpoint.signedIn).map((endpoint) => [endpoint.url, endpoint]));
   const publicStore: Store = { file, watched: new Map(all.filter((endpoint) => published(endpoint.signedIn)).map((endpoint) => [endpoint.signedIn as string, endpoint])) };
   const privateAll = privateDataDir ? await readEndpoints(privateFile("endpoints.jsonl")) : [];
+  // The files a record names are read, rewritten and removed below, so they must be the tracker's own. It says no more
+  // than that: the log is public, and the record may be about a server tracked privately.
+  const own = ({ file: list, signedIn }: Endpoint) => (list === undefined || isListPath(list)) && (signedIn === undefined || (typeof signedIn === "string" && /^[\w-]+$/.test(signedIn)));
+  if (![...all, ...privateAll].every(own)) throw new Error("An endpoint's record names a file the tracker would not have written, so the scan stopped.");
   const privateStore: Store = { file: privateFile, watched: new Map(privateAll.filter((endpoint) => endpoint.signedIn).map((endpoint) => [endpoint.signedIn as string, endpoint])) };
 
   // A server watched with a login that is no longer published leaves the public folder. When it is now

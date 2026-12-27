@@ -1,6 +1,6 @@
 # Radar data layout (version 1)
 
-Radar's scans are published as files at **https://data.stackduke.com**, served from the Cloudflare R2 bucket `radar`. Anyone can download them, with no account and no key. This page is the contract: the exact paths and formats, which files never change, and how to find the latest scan. Why the data lives here and not in git is in [decisions/0001-radar-storage-r2.md](decisions/0001-radar-storage-r2.md).
+Radar's scans are published as files at **https://data.stackduke.com**, served from the Cloudflare R2 bucket `radar`. Anyone can download them, with no account and no key. This page is the contract: the exact paths and formats, which files never change, and how to find the latest scan. Why the data lives here and not in git is in [decisions/0001-radar-storage-r2.md](decisions/0001-radar-storage-r2.md). Until 18 December 2026 each scan was also committed to this repository's [`data` branch](https://github.com/Stackduke/mcp-scanner/tree/data). That branch is frozen: new scans are here only.
 
 The code that writes this layout is `src/radar-layout.ts`. Its tests check every rule below.
 
@@ -78,7 +78,7 @@ One line per list file in the scan's folder:
 
 1. Get `latest.json`. Take `scan`.
 2. Get the files you need under `snapshots/<scan>/` and `scans/<scan>/`. Every path you request should come from `latest.json` or a `scan.json`: then it exists, because every file of a scan is in place before `latest.json` names it.
-3. To check a download, compare its sha256 with `scan.json`. To check the scanner wrote it, verify `manifest.json` with its signature as [verify-a-scan.md](verify-a-scan.md) describes, then compare each file's sha256 in `manifest.json` with the file. The manifest's digest of the whole folder (`tree`) cannot be checked from the bucket alone, because the folder also held files the bucket does not keep (such as `.gitattributes`).
+3. To check a download, compare its sha256 with `scan.json`. To check the scanner wrote it, verify `manifest.json` with its signature as [verify-a-scan.md](verify-a-scan.md) describes, then compare each file's sha256 in `manifest.json` with the file. The manifest's digest of the whole folder (`tree`) covers `.gitattributes` too, which the bucket does not keep; `restore` (below) writes it back, so the digest can be checked on a restored folder. For scans up to 18 December 2026 `tree` also covered the data branch's `README.md`, which `restore` does not write.
 
 ```sh
 SCAN=$(curl -s https://data.stackduke.com/latest.json | jq -r .scan)
@@ -105,7 +105,7 @@ The bucket answers cross-origin `GET` and `HEAD` requests from any origin, witho
 
 ## Reading it for a website build
 
-A site that today downloads the whole `data` branch as one archive, to read `lookup.json`, `endpoints.jsonl` and every file under `lists/`, makes four requests instead:
+A site that used to download the whole `data` branch as one archive, to read `lookup.json`, `endpoints.jsonl` and every file under `lists/`, makes four requests instead:
 
 1. `latest.json`, for `scan`.
 2. `snapshots/<scan>/lookup.json`, read as before.
@@ -114,7 +114,7 @@ A site that today downloads the whole `data` branch as one archive, to read `loo
 
 A local build can use a folder written by `node src/radar-cli.ts publish --to-folder=<dir>` (or `backfill --to-folder`) in place of the bucket: the folder has the same paths.
 
-To get the tracker's own data folder back, as the latest scan left it, run `node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<new folder>`. It checks every file against `scan.json`, and every list against its `sha256`, before it writes anything.
+To get the tracker's own data folder back, as the latest scan left it, run `node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<new folder>`. It checks every file against `scan.json`, and every list against its `sha256`, before it writes anything. With `--require-signature` it also checks that the Track workflow signed the scan (this needs cosign), and that the files are exactly the folder it signed. The Track workflow starts each scan this way.
 
 ## Privacy
 

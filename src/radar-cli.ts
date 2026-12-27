@@ -20,9 +20,11 @@ const usage = `Usage:
       With --bucket it is required; only --unsigned (for a scratch bucket, never radar) publishes without it.
   node src/radar-cli.ts backfill --repo=<git folder> [--ref=origin/data] <target>
       Publish every scan in the data branch's history, oldest first. Reads the repository only.
-  node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<new or empty folder>
+  node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<new or empty folder> [--require-signature]
       Rebuild the tracker's data folder from the latest scan, with no key. Every file is checked against its
       sha256 before anything is written. Lists on kept-off sites, or with an address that cannot be read, are skipped.
+      --require-signature writes nothing unless the scan's manifest is signed by the Track workflow (checked with
+      cosign) and the files are exactly the folder it describes: how the Track workflow starts.
   node src/radar-cli.ts preflight --bucket=<scratch bucket> [--expect-lock] [--endpoint=<https origin>]
       Check, once, that R2 keeps the uploader's headers and honours its conditional writes. Writes test objects,
       so it refuses the bucket radar. --expect-lock: the scratch bucket has a lock rule on scans/.
@@ -55,6 +57,8 @@ export async function radarMain(argv: string[], { env = process.env, fetchImpl =
     if (!name || given.has(name)) { log(usage); return 2; }
     given.set(name, match?.[2] ?? "");
   }
+  // Signatures must be by this repository's Track workflow: in a workflow run, the repository it runs in.
+  const repository = /^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPOSITORY ?? "") ? env.GITHUB_REPOSITORY : undefined;
   /** The bucket's address and the key from the environment, or null (said in the log) when either is missing. */
   const bucketAccess = (): { endpoint: string; credentials: Credentials } | null => {
     const account = env.R2_ACCOUNT_ID ?? "";
@@ -66,11 +70,14 @@ export async function radarMain(argv: string[], { env = process.env, fetchImpl =
   };
 
   if (command === "restore") {
-    if (given.size !== 2 || !given.has("from") || !given.has("to")) { log(usage); return 2; }
-    const report = await restore(given.get("from") as string, given.get("to") as string, { fetchImpl });
+    const requireSignature = given.has("require-signature");
+    if (given.size !== (requireSignature ? 3 : 2) || !given.has("from") || !given.has("to")) { log(usage); return 2; }
+    const report = await restore(given.get("from") as string, given.get("to") as string, { fetchImpl, requireSignature, ...(repository ? { repository } : {}), ...(cosign ? { cosign } : {}), retry: { log } });
     // Counted, never named: a list's path names its host.
     log(`Restored scan ${report.scan}: ${report.files} files and ${report.lists} lists${report.skipped ? `; ${report.skipped} lists on kept-off sites, or with an address that cannot be read, skipped` : ""}.`);
-    log(report.matchesManifest === null ? "The scan has no manifest." : report.matchesManifest ? "The folder matches the digest in the scan's manifest." : "The folder does not match the digest in the scan's manifest (expected once after the switch, and after a list was skipped): the next scan records an unclean start.");
+    log(report.matchesManifest === null ? "The scan has no manifest." : report.matchesManifest ? "The scan's files match the digest in its manifest." : "The scan's files do NOT match the digest in its manifest.");
+    log(report.verified ? "Its signature verified: made by the repository's Track workflow on main." : "Its signature was not checked (--require-signature checks it).");
+    if (report.incomplete) log("The folder is short of the scan's: a list was skipped, or it is the scan of 18 December 2026, whose README.md is not in the bucket. The next scan from it records an unclean start, once.");
     return 0;
   }
   if (command === "preflight") {
@@ -115,8 +122,6 @@ export async function radarMain(argv: string[], { env = process.env, fetchImpl =
     log(`Scan ${plan.id}: ${report.written} objects written, ${report.present} already there${note ? `; ${note}` : ""}. latest.json points at ${report.pointer.scan} (${report.pointer.scans.length} scans).`);
   };
   if (command === "publish") {
-    // The signature must be by this repository's Track workflow: in a workflow run, the repository it runs in.
-    const repository = /^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPOSITORY ?? "") ? env.GITHUB_REPOSITORY : undefined;
     const input = await scanInputFromFolder(given.get("data") as string, { requireSignature: given.has("require-signature"), ...(repository ? { repository } : {}), ...(cosign ? { cosign } : {}) });
     // The pointer never moves back, so a scan dated in the future would hold it for good. A scan's folder is
     // kept for a week as an artifact; anything outside that is refused.
@@ -129,7 +134,6 @@ export async function radarMain(argv: string[], { env = process.env, fetchImpl =
   } else {
     let scans = 0;
     // A scan with a manifest is checked as publish checks one, its signature with cosign, before it is planned.
-    const repository = /^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPOSITORY ?? "") ? env.GITHUB_REPOSITORY : undefined;
     for await (const { input, leftOut } of backfillScans(given.get("repo") as string, given.get("ref") ?? "origin/data", { now, ...(repository ? { repository } : {}), ...(cosign ? { cosign } : {}) })) {
       // Counted, never named: a server tracked privately is not named in a log.
       await run(input, leftOut ? `${leftOut} records about servers tracked privately or kept off left out` : "");

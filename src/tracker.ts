@@ -6,6 +6,7 @@ import { catalog, publicList } from "./catalog.ts";
 import type { PublicServer } from "./catalog.ts";
 import type { ChangedField } from "./diff.ts";
 import type { RegistryRead } from "./registry.ts";
+import { insideFolder } from "./manifest.ts";
 import { methodVersion } from "./method.ts";
 import { canonical, takeSnapshot, toolKey } from "./snapshot.ts";
 import type { Snapshot } from "./types.ts";
@@ -144,10 +145,29 @@ const hour = 3_600_000, day = 24 * hour;
 export const endpointId = (url: string) => createHash("sha256").update(url).digest("hex").slice(0, 12);
 const registryName = (name: string) => confined(name, /[^A-Za-z0-9_./-]+/g, 100);
 
-/** Where an endpoint's tool list is kept: spread over folders, so none holds thousands of files. */
+/**
+ * Where an endpoint's tool list is kept: spread over folders, so none holds thousands of files. Odd characters
+ * become "_", never the "?" `confined` gives: a workflow artifact refuses a file with "?" in its name, and the
+ * Track workflow hands the whole folder on as one.
+ */
 export function printFile(endpoint: Pick<Endpoint, "id" | "url">): string {
-  const host = confined(new URL(endpoint.url).hostname, /[^A-Za-z0-9.-]+/g, 60) || "host";
+  const host = confined(new URL(endpoint.url).hostname, /[^A-Za-z0-9.-]+/g, 60).replaceAll("?", "_") || "host";
   return `lists/${endpoint.id.slice(0, 2)}/${host}-${endpoint.id}.json`;
+}
+
+/** Whether a path is a list's in the data folder: lists/<folder>/<name>.json, and so inside it. */
+export const isListPath = (relative: unknown): relative is string =>
+  typeof relative === "string" && insideFolder(relative) && /^lists\/[^/]+\/[^/]+\.json$/.test(relative);
+
+/**
+ * Whether a public endpoint's record is one the tracker could have written: its id is its address's, and its list,
+ * if it has one, is its own (lists/<first two of the id>/<host>-<id>.json). The scan reads, rewrites and removes the
+ * file a record names, so a record from outside must never choose another.
+ */
+export function isOwnRecord(record: unknown): boolean {
+  const { id, url, file, signedIn } = (record ?? {}) as Partial<Record<"id" | "url" | "file" | "signedIn", unknown>>;
+  if (typeof id !== "string" || typeof url !== "string" || signedIn !== undefined || id !== endpointId(url)) return false;
+  return file === undefined || (isListPath(file) && file.startsWith(`lists/${id.slice(0, 2)}/`) && file.endsWith(`-${id}.json`));
 }
 
 /** Adds endpoints new to the registry and notes those that left it. A partial read removes nothing. */

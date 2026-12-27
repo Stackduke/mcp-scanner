@@ -2,7 +2,7 @@
 
 Lists the tools an MCP server offers, labels what each one lets an agent do, and reports what changed since the last look. It never calls a tool.
 
-It also runs the public **MCP tool-change tracker** at [stackduke.com/tracker](https://stackduke.com/tracker): once a day it reads the [official MCP registry](https://registry.modelcontextprotocol.io), lists the tools of every remote server it can reach, and records what changed. The results are committed to this repository's [`data` branch](../../tree/data), so its history is the history of every change seen.
+It also runs the public **MCP tool-change tracker** at [stackduke.com/tracker](https://stackduke.com/tracker): once a day it reads the [official MCP registry](https://registry.modelcontextprotocol.io), lists the tools of every remote server it can reach, and records what changed. Each scan is published, signed, at [data.stackduke.com](https://data.stackduke.com/latest.json), where every scan is kept ([docs/data-layout.md](docs/data-layout.md)). Until 18 December 2026 the results were committed to this repository's [`data` branch](../../tree/data), which is now frozen.
 
 MIT licensed. TypeScript on Node 22.18 or later, run directly with `node`, with no runtime dependencies.
 
@@ -199,7 +199,7 @@ stackduke-mcp-scanner watch --update --server=mcp.stripe.com        # approve a 
 
 **Where each server's tools come from.**
 
-- **The tracker's copy**, for a server the Stackduke tracker publishes after watching it with a sign-in. Since 24 October 2026 it publishes none: servers that need a sign-in are tracked privately, so give each of them a `tokenVariable`, below. Where the tracker's copy is used, nothing is sent to that server, and no token is needed. The copy is read from the tracker's [`data` branch](../../tree/data), `feed.json` and `watched/<vendor>.json`, at `raw.githubusercontent.com`: the full definitions are only there, it is the same data [stackduke.com/tracker](https://stackduke.com/tracker) shows, and no Stackduke service sits in the way. `--tracker-data` reads another address or a folder instead.
+- **The tracker's copy**, for a server the Stackduke tracker publishes after watching it with a sign-in. Since 24 October 2026 it publishes none: servers that need a sign-in are tracked privately, so give each of them a `tokenVariable`, below. Where the tracker's copy is used, nothing is sent to that server, and no token is needed. The copy is read from the tracker's [`data` branch](../../tree/data), `feed.json` and `watched/<vendor>.json`, at `raw.githubusercontent.com`: the full definitions are only there, it is the same data [stackduke.com/tracker](https://stackduke.com/tracker) shows, and no Stackduke service sits in the way. That branch has had no new scan since 18 December 2026, so a copy there is now too old to be used (below); this changes nothing while no server is published this way. `--tracker-data` reads another address or a folder instead.
 - **The server itself**, for any other server, with no credential.
 - **The server itself, with your token**, for a server whose entry names a `tokenVariable`. The token is read from that environment variable and sent to that server only, under the same rules as every token here: https only, nothing sent when certificate checking is off, no redirects, and nothing kept from a reply that sends it back. The variable must be named `STACKDUKE_WATCH_...`, so a watch file cannot point the job's own `GITHUB_TOKEN`, or another secret not made for this, at an address, and each variable may be named by one entry only. Add one with `--update --add=<url> --token-variable=STACKDUKE_WATCH_LINEAR_TOKEN`, or by writing it into the entry. The watch file still decides where each `STACKDUKE_WATCH_` token goes, so review a change to an entry's address or `tokenVariable` as you would a change to a workflow, and do not run the watch with tokens on `pull_request`, where a pull request can change the file.
 
@@ -260,7 +260,7 @@ It reads `mcpServers` (Claude Desktop, Claude Code's `.mcp.json`, Cursor, Windsu
 
 ## The tracker
 
-`track` is one run of the public tracker over a data folder. [`.github/workflows/track.yml`](.github/workflows/track.yml) runs it every day at 04:17 UTC and commits the folder to the `data` branch.
+`track` is one run of the public tracker over a data folder. [`.github/workflows/track.yml`](.github/workflows/track.yml) runs it every day, scheduled for 04:17 UTC: it restores the folder from the latest scan at `https://data.stackduke.com`, scans, signs the new folder's manifest and publishes it there. Nothing from a scan is committed to this repository.
 
 **Which servers.** Every Streamable HTTP endpoint (at most 5 per entry) in the latest version of each registry entry, as long as it is a plain `https` address: no `{placeholders}`, no login in the address, and no bare IP address or private host name. A public name that resolves to a private address is not caught; https and refused redirects are what limit that. The registry is read to the end each run. An endpoint that leaves the registry is looked at for 7 more days, then no longer. A read that stops early removes nothing, and `registry.json` records whether the last attempt succeeded.
 
@@ -271,7 +271,7 @@ It reads `mcpServers` (Claude Desktop, Claude Code's `.mcp.json`, Cursor, Windsu
 - A list with more than 2,000 tools, a tool name over 256 characters, more than 8 MB in all, or a definition the scanner cannot process counts as "not usable" for that server; the run goes on.
 - Each request times out after 15 seconds, and each attempt at a check (all its requests together) after 45. An attempt that times out, cannot connect, gets a 5xx answer or finds a name server not ready yet (`EAI_AGAIN`) is tried once more, after the host's gap; no other failure is, and once a host has timed out in a run, its other checks in that run are not retried. With the second read of a changed list, which may be retried too, one check makes at most four attempts, about 3 minutes at most. A look at a server watched with a login is held to 45 seconds as a whole. The second looks at watched servers after the crawl stop 10 minutes after the crawl's 55; a server not looked at again by then is recorded from its first look. The scanner identifies itself as `stackduke-mcp-scanner/0.2 (+https://stackduke.com/tracker)`. To have an endpoint left out, open an issue.
 
-**What is kept** (in the `data` branch):
+**What is kept** (in the data folder; [docs/data-layout.md](docs/data-layout.md) says where each file is published):
 
 | Path | What |
 | --- | --- |
@@ -283,10 +283,10 @@ It reads `mcpServers` (Claude Desktop, Claude Code's `.mcp.json`, Cursor, Windsu
 | `servers.json` | Every endpoint that listed tools, with its counts and the same 30-day coverage. |
 | `lookup.json` | The same endpoints, cut down for a web page to search. |
 | `manifest.json` | A digest of every file in the folder, the full sha256 of each file the latest scan wrote, whether that scan started from the previous signed scan unchanged, the method version ([docs/METHOD.md](docs/METHOD.md)), the scanner's commit, the workflow run and when the registry was read. |
-| `manifest.sigstore.json` | A Sigstore keyless signature of `manifest.json` by the Track workflow, added in a commit right after the scan's. `npm run scan -- verify-manifest --data=<checkout>` checks the whole folder against the manifest, and the signature. [docs/verify-a-scan.md](docs/verify-a-scan.md) says what a pass does and does not show. |
+| `manifest.sigstore.json` | A Sigstore keyless signature of `manifest.json` by the Track workflow, made by its `sign` job. `npm run scan -- verify-manifest --data=<restored folder>` checks the whole folder against the manifest, and the signature. [docs/verify-a-scan.md](docs/verify-a-scan.md) says what a pass does and does not show. |
 | `.gitattributes` | Keeps every file's LF line endings in any checkout, so their hashes match on Windows too. |
 
-The `data` branch must exist before the first run; the workflow checks it out.
+To get the folder as the latest scan left it, with no key: `node src/radar-cli.ts restore --from=https://data.stackduke.com --to=<new folder>`. The workflow needs a scan in the bucket to start from, and does not scan without one.
 
 The feed also adds up what servers say about their own tools: how many are marked read-only, marked destructive, marked as changing things, or carry no such label. Those are the servers' claims, so they can be added up; the scanner's own cautious reading (which counts a tool as able to do the most its name, label or description suggests) is given per server and is not added up, because it overcounts on purpose.
 

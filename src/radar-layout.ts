@@ -121,7 +121,7 @@ export const isKeptOff = (url: unknown, sites: ReadonlySet<string> = keptOff): b
  * The same for a saved tool list. Its address is the one it says it was read from (`source`): that must be
  * readable and public. The host in its file name (lists/ab/<host>-<id>.json) is checked too, since it may be all
  * a slip leaves, but only when it can be read: the tracker cuts a long host short ("…") and replaces odd
- * characters ("?"), so a name alone may not be an address.
+ * characters ("_"), so a name alone may not be an address.
  */
 export function listVerdict(listPath: string, bytes: Buffer | string, sites: ReadonlySet<string> = keptOff): SiteVerdict {
   let source: unknown;

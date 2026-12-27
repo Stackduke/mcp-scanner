@@ -12,8 +12,9 @@ import { PrivateDataError, evidenceKey, isLayoutKey, isPrivateRecord, listKey, l
 import { encodeKey, folderStore, publish, s3Store, scanInputFromFolder, signV4 } from "../src/radar-publish.ts";
 import type { Store } from "../src/radar-publish.ts";
 import { buildManifest, verifyManifest, writeManifest } from "../src/manifest.ts";
+import type { RunCosign } from "../src/manifest.ts";
 import { preflight } from "../src/radar-preflight.ts";
-import { readBundleLine, restore } from "../src/radar-restore.ts";
+import { lastBranchScan, readBundleLine, restore } from "../src/radar-restore.ts";
 import { dataAttributes } from "../src/track.ts";
 import { signedInServers } from "../src/signed-in.ts";
 import { endpointId, lookupOf } from "../src/tracker.ts";
@@ -42,6 +43,8 @@ interface ScanOptions {
   servers?: object[];
   manifestExtra?: Record<string, string>;
   listText?: string;
+  /** The scan's manifest.sigstore.json, for a published scan. */
+  signature?: string;
 }
 
 /** A servers.json row as the tracker writes it. */
@@ -681,23 +684,33 @@ const servedFrom = (root: string): typeof fetch => async (input) => {
 async function publishedScan(options: ScanOptions = {}): Promise<{ dir: string; bucket: string }> {
   const dir = await folder();
   await writeScan(dir, { ...options, manifestExtra: { ".gitattributes": dataAttributes, ...options.manifestExtra } });
+  if (options.signature !== undefined) await writeFile(path.join(dir, "manifest.sigstore.json"), options.signature);
   const bucket = await folder();
   await publish(planScan(await scanInputFromFolder(dir)), folderStore(bucket));
   return { dir, bucket };
 }
 
-/** Changes a published scan's list bundle, and its sha256 in scan.json to match, as a bucket changed by hand would be. */
-async function rewriteBundle(bucket: string, change: (text: string) => string): Promise<void> {
-  const bundleFile = path.join(bucket, "snapshots", scanId, "lists.jsonl.gz");
-  const bundle = change(gunzipSync(await readFile(bundleFile)).toString("utf8"));
-  await rm(bundleFile);
-  await writeFile(bundleFile, gzipSync(bundle));
+/** Changes one of a published scan's files, and its sha256 in scan.json to match, as someone who can write to the bucket would. */
+async function rewrite(bucket: string, key: string, change: (text: string) => string): Promise<void> {
+  const file = path.join(bucket, ...key.split("/")), gz = key.endsWith(".gz");
+  const stored = await readFile(file);
+  const text = change((gz ? gunzipSync(stored) : stored).toString("utf8"));
+  await rm(file);
+  await writeFile(file, gz ? gzipSync(text) : text);
   const recordFile = path.join(bucket, "scans", scanId, "scan.json");
   const record = JSON.parse(await readFile(recordFile, "utf8"));
-  for (const file of record.files) if (file.key.endsWith("lists.jsonl.gz")) Object.assign(file, { sha256: sha(bundle), bytes: Buffer.byteLength(bundle) });
+  for (const entry of record.files) if (entry.key === key) Object.assign(entry, { sha256: sha(text), bytes: Buffer.byteLength(text) });
   await rm(recordFile);
   await writeFile(recordFile, JSON.stringify(record));
 }
+
+const rewriteBundle = (bucket: string, change: (text: string) => string) => rewrite(bucket, `snapshots/${scanId}/lists.jsonl.gz`, change);
+const rewriteEndpoints = (bucket: string, change: (first: Record<string, unknown>) => void) => rewrite(bucket, `snapshots/${scanId}/endpoints.jsonl.gz`, (text) => {
+  const [first, ...rest] = text.split("\n");
+  const record = JSON.parse(first as string) as Record<string, unknown>;
+  change(record);
+  return [JSON.stringify(record), ...rest].join("\n");
+});
 
 test("restore rebuilds the scan's data folder from the bucket, byte for byte, with no key", async () => {
   // Odd spacing in a list: it must come back as it was written, not parsed and written out again.
@@ -705,7 +718,7 @@ test("restore rebuilds the scan's data folder from the bucket, byte for byte, wi
   const { dir, bucket } = await publishedScan({ listText });
   const to = path.join(await folder(), "tracker-data");
   const report = await restore("https://data.example.com", to, { fetchImpl: servedFrom(bucket) });
-  assert.deepEqual(report, { scan: scanId, files: 7, lists: 1, skipped: 0, matchesManifest: true });
+  assert.deepEqual(report, { scan: scanId, files: 7, lists: 1, skipped: 0, matchesManifest: true, incomplete: false, verified: false });
   for (const relative of ["endpoints.jsonl", "feed.json", "servers.json", "lookup.json", "registry.json", "hosts.json", "manifest.json", ".gitattributes", listA]) {
     assert.deepEqual(await readFile(path.join(to, relative)), await readFile(path.join(dir, relative)), relative);
   }
@@ -715,7 +728,7 @@ test("restore rebuilds the scan's data folder from the bucket, byte for byte, wi
   // The CLI says the same, and never writes into a folder that has files in it.
   const lines: string[] = [];
   assert.equal(await radarMain(["restore", "--from=https://data.example.com", `--to=${path.join(await folder(), "again")}`], { fetchImpl: servedFrom(bucket), log: (line) => lines.push(line) }), 0);
-  assert.match(lines.join("\n"), /Restored scan 2026-11-25T142908Z: 7 files and 1 lists\.\nThe folder matches the digest/);
+  assert.match(lines.join("\n"), /Restored scan 2026-11-25T142908Z: 7 files and 1 lists\.\nThe scan's files match the digest in its manifest\.\nIts signature was not checked/);
   await assert.rejects(restore("https://data.example.com", to, { fetchImpl: servedFrom(bucket) }), /is not empty/);
   assert.equal(await radarMain(["restore", "--from=https://data.example.com"], { log: () => undefined }), 2);
   await assert.rejects(restore("http://data.example.com", path.join(await folder(), "x"), { fetchImpl: servedFrom(bucket) }), /https origin/);
@@ -730,7 +743,7 @@ test("restore skips a list on a site kept off since the scan was published", asy
   await rewriteBundle(bucket, (text) => `${text}{"id":"${sentryId}","path":"${sentryPath}","sha256":"${sha(`${sentryText}\n`)}","list":${sentryText}}\n`);
   const to = path.join(await folder(), "tracker-data");
   const report = await restore("https://data.example.com", to, { fetchImpl: servedFrom(bucket) });
-  assert.deepEqual([report.lists, report.skipped, report.matchesManifest], [1, 1, true]);
+  assert.deepEqual([report.lists, report.skipped, report.matchesManifest], [1, 1, false], "a list added to the bucket by hand is not the scan's");
   await assert.rejects(readFile(path.join(to, sentryPath)), /ENOENT/);
   await readFile(path.join(to, listA));
   // A list whose address cannot be read is skipped the same way: it cannot be shown to be off those sites.
@@ -741,6 +754,142 @@ test("restore skips a list on a site kept off since the scan was published", asy
   const again = path.join(await folder(), "tracker-data");
   assert.deepEqual((await restore("https://data.example.com", again, { fetchImpl: servedFrom(other) })).skipped, 1);
   await assert.rejects(readFile(path.join(again, nowherePath)), /ENOENT/);
+});
+
+/** cosign as it answers a signature that verifies, keeping what it was asked. */
+const verifies = (asked: string[][] = []): RunCosign => async (args) => { asked.push(args); return { code: 0, output: "Verified OK" }; };
+/** A restore as the Track job makes it. */
+const asTracked = async (bucket: string, options: Parameters<typeof restore>[2] = {}) => {
+  const to = path.join(await folder(), "tracker-data");
+  const quiet = { sleep: async () => undefined, log: () => undefined };
+  return { to, restored: restore("https://data.example.com", to, { fetchImpl: servedFrom(bucket), requireSignature: true, cosign: verifies(), retry: quiet, ...options }) };
+};
+const refusesWhole = async (bucket: string, why: RegExp, options: Parameters<typeof restore>[2] = {}) => {
+  const { to, restored } = await asTracked(bucket, options);
+  await assert.rejects(restored, why);
+  await assert.rejects(readdir(to), /ENOENT/, "nothing was written");
+};
+
+test("the scan starts only from a scan signed by the Track workflow, whose files are exactly the ones signed", async () => {
+  const signed = () => publishedScan({ signature: "{}" });
+  const { bucket } = await signed();
+  const asked: string[][] = [];
+  const { to, restored } = await asTracked(bucket, { cosign: verifies(asked), repository: "someone/fork" });
+  assert.deepEqual(await restored.then(({ matchesManifest, incomplete, verified }) => ({ matchesManifest, incomplete, verified })), { matchesManifest: true, incomplete: false, verified: true });
+  assert.equal((await verifyManifest(to, { hashesOnly: true })).ok, true);
+  assert.equal(asked.length, 1);
+  assert.deepEqual(asked[0]?.slice(3, 9), ["--certificate-identity", "https://github.com/someone/fork/.github/workflows/track.yml@refs/heads/main", "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com", "--certificate-github-workflow-sha", "a".repeat(40)]);
+  // The command line says so too, and passes the workflow's own repository.
+  const lines: string[] = [];
+  const run = (cosign: RunCosign, out: string) => radarMain(["restore", "--from=https://data.example.com", `--to=${out}`, "--require-signature"], { env: { GITHUB_REPOSITORY: "Stackduke/mcp-scanner" }, fetchImpl: servedFrom(bucket), cosign, log: (line) => lines.push(line) });
+  assert.equal(await run(verifies(asked), path.join(await folder(), "again")), 0);
+  assert.match(lines.join("\n"), /Its signature verified: made by the repository's Track workflow on main\./);
+  assert.ok(asked[1]?.includes("https://github.com/Stackduke/mcp-scanner/.github/workflows/track.yml@refs/heads/main"));
+
+  // A signature that does not verify is tried again, since cosign reads Sigstore's keys over the network, then refused.
+  let tries = 0;
+  await refusesWhole(bucket, /not shown to come from the tracker.*did not verify/, { cosign: async () => { tries += 1; return { code: 1, output: "invalid signature" }; } });
+  assert.equal(tries, 3);
+  tries = 0;
+  await (await asTracked(bucket, { cosign: async () => ((tries += 1) < 3 ? { code: 1, output: "no such host" } : { code: 0, output: "Verified OK" }) })).restored;
+  await refusesWhole(bucket, /cosign was not found/, { cosign: async () => ({ code: 127, output: "" }) });
+  await refusesWhole((await publishedScan()).bucket, /is not signed/);
+
+  // Someone who can write to the bucket can make scan.json agree with anything, but not the signed manifest.
+  const never: RunCosign = async () => assert.fail("refused before the signature is asked about");
+  const { bucket: listed } = await signed();
+  await rewrite(listed, `snapshots/${scanId}/feed.json`, (text) => text.replace("example", "elsewhere"));
+  await refusesWhole(listed, /a file its manifest lists is missing or different/, { cosign: never });
+  const { bucket: added } = await signed();
+  const other = "https://c.example.com/mcp", otherId = endpointId(other), text = JSON.stringify({ source: other, tools: [] });
+  await rewriteBundle(added, (bundle) => `${bundle}{"id":"${otherId}","path":"lists/${otherId.slice(0, 2)}/c.example.com-${otherId}.json","sha256":"${sha(`${text}\n`)}","list":${text}}\n`);
+  await refusesWhole(added, /not the folder its manifest describes/, { cosign: never });
+  // Nor may a signed scan be passed off as another, newer one.
+  const { bucket: renamed } = await signed();
+  await rewrite(renamed, `scans/${scanId}/manifest.json`, (manifest) => manifest.replace(started, "2026-11-20T14:29:08.123Z"));
+  await refusesWhole(renamed, /its manifest is of another scan/, { cosign: never });
+});
+
+test("a vendor kept off since the latest scan does not stop the next one: its list counts in the check, then is left out", async () => {
+  const { bucket } = await publishedScan({ signature: "{}" });
+  const { to, restored } = await asTracked(bucket, { sites: new Set(["example.com"]) });
+  assert.deepEqual(await restored, { scan: scanId, files: 8, lists: 0, skipped: 1, matchesManifest: true, incomplete: true, verified: true });
+  await assert.rejects(readFile(path.join(to, listA)), /ENOENT/);
+});
+
+test("the README the bucket lacks is allowed for the data branch's last scan alone, known by its manifest's sha256", async () => {
+  // A scan of the data branch: the README is in the folder its manifest describes, and never in the bucket.
+  const readme = "Radar's data.\n";
+  const { dir, bucket } = await publishedScan({ signature: "{}", manifestExtra: { "README.md": readme } });
+  // The manifest does not list it, as no scan wrote it.
+  const manifestFile = path.join(dir, "manifest.json");
+  const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
+  manifest.files = manifest.files.filter((file: { path: string }) => file.path !== "README.md");
+  const text = `${JSON.stringify(manifest)}\n`;
+  await rewrite(bucket, `scans/${scanId}/manifest.json`, () => text);
+  const branchScan = { id: scanId, manifestSha256: sha(text), readmeSha256: sha(readme) };
+  assert.deepEqual(await (await asTracked(bucket, { branchScan })).restored.then(({ matchesManifest, incomplete, verified }) => [matchesManifest, incomplete, verified]), [true, true, true]);
+  // Any other scan, and any other README, is refused.
+  for (const wrong of [undefined, { ...branchScan, id: lastBranchScan.id }, { ...branchScan, manifestSha256: lastBranchScan.manifestSha256 }, { ...branchScan, readmeSha256: sha("else") }]) {
+    await refusesWhole(bucket, /not the folder its manifest describes/, wrong ? { branchScan: wrong } : {});
+  }
+  // And the rest of that scan's folder is held to its digest as any other's.
+  await rewriteBundle(bucket, () => "");
+  await refusesWhole(bucket, /missing or different/, { branchScan });
+});
+
+test("restore refuses a record that names a file that is not its own, whatever is signed and whether or not it is asked to check", async () => {
+  // The first is the reviewer's attack: the next public scan would read the private list as this server's, and name its tools.
+  const attacks: Array<[string, (record: Record<string, unknown>) => void]> = [
+    ["a private list beside the folder", (record) => { record.file = "../private-data/lists/si/mcp.vendor.example-signed-in-vendor.json"; }],
+    ["a path up from lists/", (record) => { record.file = `lists/../../x-${idA}.json`; }],
+    ["an absolute path", (record) => { record.file = `/etc/x-${idA}.json`; }],
+    ["a file at the top", (record) => { record.file = "feed.json"; }],
+    ["another server's list", (record) => { record.file = "lists/ab/b.example.com-abababababab.json"; }],
+    ["a deeper path", (record) => { record.file = `lists/${idA.slice(0, 2)}/deeper/a-${idA}.json`; }],
+    ["not a path", (record) => { record.file = 7; }],
+    ["another address's id", (record) => { record.url = "https://z.example.com/mcp"; }],
+    ["a server watched with a sign-in", (record) => { record.signedIn = "vendor"; }],
+  ];
+  for (const [what, change] of attacks) {
+    const { bucket } = await publishedScan({ signature: "{}" });
+    await rewriteEndpoints(bucket, change);
+    await refusesWhole(bucket, /endpoints\.jsonl line 1 is not a record the tracker writes/, { cosign: async () => assert.fail(what) });
+    await refusesWhole(bucket, /endpoints\.jsonl line 1 is not a record the tracker writes/, { requireSignature: false });
+  }
+});
+
+test("restore asks again for a busy or broken answer, a few times, and says why it gave up", async () => {
+  const { bucket } = await publishedScan();
+  const serve = servedFrom(bucket);
+  const broken = () => Object.assign(new TypeError("terminated"), { cause: Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }) });
+  const attempt = async (answer: (n: number, key: string) => Response | Error | undefined) => {
+    const seen = new Map<string, number>(), waits: number[] = [], lines: string[] = [];
+    const fetchImpl = (async (input: URL) => {
+      const key = new URL(String(input)).pathname, n = (seen.get(key) ?? 0) + 1;
+      seen.set(key, n);
+      const given = answer(n, key);
+      if (given instanceof Error) throw given;
+      return given ?? serve(input);
+    }) as typeof fetch;
+    const to = path.join(await folder(), "tracker-data");
+    const result = await restore("https://data.example.com", to, { fetchImpl, retry: { sleep: async (ms) => { waits.push(ms); }, random: () => 0.5, log: (line) => lines.push(line) } }).catch((error: Error) => error);
+    return { result, seen, waits, lines };
+  };
+  const recovered = await attempt((n, key) => (key.endsWith("feed.json") && n < 5 ? [new Response("", { status: 429, headers: { "retry-after": "3" } }), new Response("", { status: 503 }), new Response("", { status: 522 }), broken()][n - 1] : undefined));
+  assert.ok(!(recovered.result instanceof Error), String(recovered.result));
+  assert.deepEqual(recovered.waits, [3000, 1000, 2000, 4000]);
+  assert.match(recovered.lines[3] as string, /feed\.json failed \(UND_ERR_SOCKET\); attempt 4 of 5, trying again in 4\.0 s\./);
+  // A body that breaks off while it arrives is asked for again too.
+  const half = () => new Response(new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(3)); }, pull(controller) { controller.error(broken()); } }));
+  assert.ok(!((await attempt((n, key) => (key.endsWith("lookup.json") && n === 1 ? half() : undefined))).result instanceof Error));
+  const down = await attempt(() => new Response("", { status: 503 }));
+  assert.match(String(down.result), /GET latest\.json answered 503 on the last of 5 attempts, so nothing was restored/);
+  assert.equal(down.seen.get("/latest.json"), 5);
+  // An answer about the request itself is final.
+  const denied = await attempt(() => new Response("", { status: 403 }));
+  assert.match(String(denied.result), /GET latest\.json answered 403\./);
+  assert.equal(denied.seen.get("/latest.json"), 1);
 });
 
 test("restore refuses a scan with evidence, which it cannot put back yet", async () => {
